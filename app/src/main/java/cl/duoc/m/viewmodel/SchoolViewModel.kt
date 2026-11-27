@@ -1,16 +1,20 @@
 package cl.duoc.m.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.m.model.*
 import cl.duoc.m.repository.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 data class SchoolUiState(
     val busy: Boolean = false, val user: User? = null, val loginErrors: Map<String,String> = emptyMap(),
@@ -19,7 +23,7 @@ data class SchoolUiState(
     val answers: List<Answer> = emptyList(), val attempts: List<Attempt> = emptyList(), val assignment: Assignment? = null,
     val unavailable: String? = null, val progress: Int = 0, val choices: Map<Long,Int> = emptyMap(),
     val review: List<Pair<Question,Answer>> = emptyList(), val report: Report? = null,
-    val audit: List<AuditEntry> = emptyList(), val exportedText: String? = null,
+    val audit: List<AuditEntry> = emptyList(),
     val student: User? = null, val assignments: List<Assignment> = emptyList(), val largeText: Boolean = false,
     val activityFeedback: Map<Long,String> = emptyMap(), val lessonProgress: Map<Long,Int> = emptyMap(),
     val testFinished: Boolean = false, val selectedSubject: String = "",
@@ -28,12 +32,24 @@ data class SchoolUiState(
     val work: SchoolWork? = null, val ownSubmissions: Map<Long,WorkSubmission> = emptyMap(),
     val workStudents: List<WorkStudent> = emptyList(), val workStudent: User? = null,
     val submission: WorkSubmission? = null
-)
+) {
+    val unitStatusTargets: List<UnitStatus>
+        get() = lesson?.status?.allowedTransitions().orEmpty()
 
-class SchoolViewModel(application: Application) : AndroidViewModel(application) {
-    private val database=SchoolDatabase(application)
+    val workResponseBlockReason: String?
+        get() = work?.let { WorkRules.responseBlockReason(it.dueDate, submission?.delivered == true) }
+}
+
+class SchoolViewModel internal constructor(
+    application: Application,
+    private val database: SchoolDatabase,
+    private val ioDispatcher: CoroutineDispatcher
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, SchoolDatabase(application), Dispatchers.IO)
+    internal val session = SchoolSession()
     private val repository=SchoolRepository(database)
     private val workRepository=WorkRepository(database)
+    private val reportFileWriter = ReportFileWriter(application.contentResolver)
     private val _state=MutableStateFlow(SchoolUiState())
     val state=_state.asStateFlow()
     private val preferences=ReadingPreferences(application)
@@ -44,22 +60,32 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         if(_state.value.busy) return
         _state.update { it.copy(busy=true,message=null) }
         viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { work() } }
+            try { withContext(ioDispatcher) { work() } }
+            catch (e: CancellationException) { throw e }
             catch (e: Exception) { _state.update { it.copy(message=e.message ?: "No pudimos completar la acción. Intenta otra vez.") } }
             finally { _state.update { it.copy(busy=false) } }
         }
     }
     fun login(username: String,password: String) {
+        if (_state.value.user != null || _state.value.busy) return
         val errors=FormRules.login(username,password)
         _state.update { it.copy(loginErrors=errors,message=null) }
         if(errors.isNotEmpty()) return
         launchWork {
             val user=repository.login(username,password)
             if(user==null) _state.update { it.copy(loginErrors=mapOf("password" to "Usuario o clave incorrectos")) }
-            else { _state.value=SchoolUiState(user=user,busy=true,largeText=_state.value.largeText); refreshData() }
+            else {
+                session.start(user, password)
+                _state.value = SchoolUiState(user = user, busy = true, largeText = _state.value.largeText)
+                refreshData()
+            }
         }
     }
-    fun logout() { if(!_state.value.busy) _state.value=SchoolUiState(largeText=_state.value.largeText) }
+    fun logout() {
+        if (_state.value.busy) return
+        session.end()
+        _state.value = SchoolUiState(largeText = _state.value.largeText)
+    }
     fun dismissMessage() { _state.update { it.copy(message=null) } }
     fun showMessage(message: String) { _state.update { it.copy(message=message) } }
     private fun refreshData() {
@@ -68,6 +94,7 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         val students=if(user.role==Role.DOCENTE) repository.students(user.id) else emptyList()
         val progress=if(user.role==Role.ESTUDIANTE) lessons.associate {it.id to repository.progress(user.id,it.id)} else emptyMap()
         val teacherName=if(user.role==Role.ESTUDIANTE) user.teacherId?.let {repository.getUser(it)?.name}.orEmpty() else ""
+        session.update(user, students)
         _state.update { it.copy(user=user,lessons=lessons,students=students,lessonProgress=progress,assignedTeacherName=teacherName) }
         refreshWorks()
         _state.value.lesson?.id?.let { loadLessonData(it) }
@@ -169,7 +196,7 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         repository.assign(actor(),studentId,lessonId,count.toInt(),start,end)
         _state.update { it.copy(message="Unidad asignada correctamente",assignments=it.lessons.mapNotNull { l -> repository.assignment(studentId,l.id) }) }
     }
-    fun loadReport(studentId: Long,lessonId: Long)=launchWork { _state.update { it.copy(report=repository.report(actor(),studentId,lessonId),exportedText=null) } }
+    fun loadReport(studentId: Long,lessonId: Long)=launchWork { _state.update { it.copy(report=repository.report(actor(),studentId,lessonId)) } }
     fun noteErrors(note: String)=if(note.isBlank()) "Escribe una observación pedagógica" else null
     fun saveNote(note: String,validated: Boolean)=launchWork {
         val r=_state.value.report ?: return@launchWork
@@ -177,11 +204,24 @@ class SchoolViewModel(application: Application) : AndroidViewModel(application) 
         repository.saveNote(actor(),r.student.id,r.lesson.id,note,validated)
         _state.update { it.copy(report=repository.report(actor(),r.student.id,r.lesson.id),message="Observación guardada") }
     }
-    fun exportReport()=launchWork {
-        val r=_state.value.report ?: return@launchWork
-        _state.update { it.copy(exportedText=repository.reportText(actor(),r.student.id,r.lesson.id)) }
+    fun exportReport(destination: Uri?) {
+        if (destination == null) {
+            showMessage("Descarga cancelada")
+            return
+        }
+        launchWork {
+            val report = _state.value.report ?: return@launchWork
+            val text = repository.reportText(actor(), report.student.id, report.lesson.id)
+            try {
+                reportFileWriter.write(destination, text)
+            } catch (_: IOException) {
+                error("No pudimos guardar el informe. Elige otra ubicación.")
+            } catch (_: SecurityException) {
+                error("No pudimos guardar el informe. Elige otra ubicación.")
+            }
+            showMessage("Informe descargado")
+        }
     }
-    fun clearExport() { _state.update { it.copy(exportedText=null) } }
     fun lessonErrors(values: List<String>): Map<Int,String> = values.mapIndexedNotNull { index,value -> if(value.isBlank()) index to "Completa este campo" else null }.toMap()
     fun saveLesson(id: Long?,subject: String,title: String,objective: String,text: String,example: String,origin: String)=launchWork {
         val selected=repository.saveLesson(actor(),id,subject,title,objective,text,example,origin)

@@ -98,14 +98,7 @@ class SchoolRepository(private val helper: SchoolDatabase) {
     fun setStatus(actor: Long, lessonId: Long, target: UnitStatus) {
         requireRole(actor,Role.UTP)
         val current=getLesson(lessonId).status
-        val allowed=when(current) {
-            UnitStatus.BORRADOR -> listOf(UnitStatus.EN_REVISION)
-            UnitStatus.EN_REVISION -> listOf(UnitStatus.AUTORIZADO,UnitStatus.BORRADOR)
-            UnitStatus.AUTORIZADO -> listOf(UnitStatus.PUBLICADO,UnitStatus.BORRADOR)
-            UnitStatus.PUBLICADO -> listOf(UnitStatus.DESHABILITADO)
-            UnitStatus.DESHABILITADO -> listOf(UnitStatus.PUBLICADO,UnitStatus.BORRADOR)
-        }
-        require(target in allowed) { "Transición de estado inválida" }
+        require(target in current.allowedTransitions()) { "Transición de estado inválida" }
         if(target in listOf(UnitStatus.AUTORIZADO,UnitStatus.PUBLICADO)) require(questions(lessonId,false).isNotEmpty() && questions(lessonId,true).isNotEmpty()) { "Agrega al menos una pregunta de práctica y una de prueba" }
         db.execSQL("UPDATE lessons SET status=? WHERE id=?",arrayOf(target.name,lessonId))
         audit(actor,"Unidad $lessonId: $current → $target")

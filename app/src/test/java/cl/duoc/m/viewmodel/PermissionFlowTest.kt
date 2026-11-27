@@ -1,8 +1,7 @@
-package cl.duoc.m.mvvm
+package cl.duoc.m.viewmodel
 
-import cl.duoc.m.mvvm.event.MpazEvent
-import cl.duoc.m.mvvm.viewmodel.MpazViewModel
 import cl.duoc.m.repository.ExternalApiRepository
+import cl.duoc.m.repository.SchoolSession
 import cl.duoc.m.repository.SyncRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
@@ -30,8 +29,9 @@ class PermissionFlowTest {
     }
 
     private fun viewModel() = MpazViewModel(
-        mockk<SyncRepository>(relaxed = true),
-        mockk<ExternalApiRepository>(relaxed = true)
+        { _, _ -> mockk<SyncRepository>(relaxed = true) },
+        mockk<ExternalApiRepository>(relaxed = true),
+        SchoolSession()
     )
 
     @Test

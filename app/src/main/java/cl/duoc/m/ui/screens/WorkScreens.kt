@@ -23,7 +23,7 @@ private fun dateLabel(value: String)=runCatching {LocalDate.parse(value).format(
 private fun timeLabel(value: String)=runCatching {LocalDateTime.parse(value,DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")).format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm"))}.getOrDefault(value)
 
 @Composable
-fun CourseScreen(s: SchoolUiState,onStudent: (Long)->Unit,onWork: (Long)->Unit,onNew: ()->Unit) {
+fun CourseScreen(s: SchoolUiState,onStudent: (Long)->Unit,onWork: (Long)->Unit,onNew: ()->Unit,onRemote: (() -> Unit)? = null) {
     val students=s.students.filter {it.course==s.selectedCourse}
     val works=s.works.filter {it.course==s.selectedCourse}
     var tab by rememberSaveable(s.selectedCourse) {mutableStateOf("Estudiantes")}
@@ -45,6 +45,9 @@ fun CourseScreen(s: SchoolUiState,onStudent: (Long)->Unit,onWork: (Long)->Unit,o
             }
         } else {
             Action("Crear trabajo",!s.busy,onNew)
+            if (onRemote != null) {
+                OutlinedButton(onClick = onRemote, enabled = !s.busy) { Text("Abrir trabajos en la nube") }
+            }
             if(works.isEmpty()) WorkEmpty("Todavía no hay trabajos","Crea el primer trabajo para este curso.")
             works.forEach {WorkCard(it,null,true,s.busy) {onWork(it.id)}}
         }
@@ -52,9 +55,12 @@ fun CourseScreen(s: SchoolUiState,onStudent: (Long)->Unit,onWork: (Long)->Unit,o
 }
 
 @Composable
-fun WorkListScreen(s: SchoolUiState,onWork: (Long)->Unit) {
+fun WorkListScreen(s: SchoolUiState,onRemote: (() -> Unit)? = null,onWork: (Long)->Unit) {
     val pending=s.works.count {s.ownSubmissions[it.id]?.delivered!=true}
     Page("Mis trabajos",s.user?.course.orEmpty()) {
+        if (onRemote != null) {
+            OutlinedButton(onClick = onRemote, enabled = !s.busy) { Text("Abrir trabajos en la nube") }
+        }
         Surface(color=Color(0xFFE6E0EF),shape=RoundedCornerShape(22.dp)) {
             Row(Modifier.fillMaxWidth().padding(22.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(18.dp)) {
                 Text(pending.toString(),style=MaterialTheme.typography.headlineLarge,color=MaterialTheme.colorScheme.primary)
@@ -176,7 +182,8 @@ private fun WorkResponse(s: SchoolUiState,vm: SchoolViewModel) {
     var response by rememberSaveable(task.id) {mutableStateOf(submission?.response.orEmpty())}
     var submitted by rememberSaveable(task.id) {mutableStateOf(false)}
     var confirm by remember {mutableStateOf(false)}
-    val closed=LocalDate.now().toString()>task.dueDate
+    val blocked=s.workResponseBlockReason
+    val canEdit=!s.busy && blocked==null
     val error=if(submitted) WorkRules.response(response) else null
     WorkStatus(submission?.status ?: "Pendiente")
     if(submission?.delivered==true) {
@@ -184,17 +191,17 @@ private fun WorkResponse(s: SchoolUiState,vm: SchoolViewModel) {
         Panel("Tu respuesta") {Text(submission.response);Text("Entregado: ${timeLabel(submission.submittedAt)}",style=MaterialTheme.typography.labelMedium)}
         if(!submission.published) Notice("Evaluación pendiente.")
     } else {
-        if(closed) Notice("El plazo de entrega terminó.",true)
+        blocked?.let { Notice("$it.",true) }
         Panel("Tu respuesta") {
-            OutlinedTextField(response,{response=it},Modifier.fillMaxWidth(),label={Text("Escribe tu respuesta")},minLines=6,maxLines=14,enabled=!s.busy && !closed,isError=error!=null,
+            OutlinedTextField(response,{response=it},Modifier.fillMaxWidth(),label={Text("Escribe tu respuesta")},minLines=6,maxLines=14,enabled=canEdit,isError=error!=null,
                 supportingText={Text(error ?: "${response.length}/4000 caracteres")})
             if(submission!=null) Text("Borrador guardado",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
         }
-        OutlinedButton(onClick={submitted=true;if(WorkRules.response(response)==null) vm.saveWorkResponse(response,false)},enabled=!s.busy && !closed,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {Text("Guardar borrador")}
-        Action("Entregar trabajo",!s.busy && !closed) {submitted=true;if(WorkRules.response(response)==null) confirm=true}
+        OutlinedButton(onClick={submitted=true;if(WorkRules.response(response)==null) vm.saveWorkResponse(response,false)},enabled=canEdit,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)) {Text("Guardar borrador")}
+        Action("Entregar trabajo",canEdit) {submitted=true;if(WorkRules.response(response)==null) confirm=true}
     }
     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("¿Entregar trabajo?")},text={Text("Tu respuesta quedará enviada y ya no podrás cambiarla.")},
-        confirmButton={TextButton(onClick={confirm=false;vm.saveWorkResponse(response,true)}) {Text("Entregar")}},dismissButton={TextButton(onClick={confirm=false}) {Text("Seguir escribiendo")}})
+        confirmButton={TextButton(onClick={confirm=false;vm.saveWorkResponse(response,true)},enabled=canEdit) {Text("Entregar")}},dismissButton={TextButton(onClick={confirm=false}) {Text("Seguir escribiendo")}})
 }
 
 @Composable

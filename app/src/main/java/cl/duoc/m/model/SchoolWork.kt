@@ -16,8 +16,20 @@ object WorkRules {
         if(title.isBlank()) put("title","Escribe un título") else if(title.trim().length>100) put("title","Usa hasta 100 caracteres")
         if(instructions.isBlank()) put("instructions","Escribe las instrucciones") else if(instructions.trim().length>4000) put("instructions","Usa hasta 4000 caracteres")
         val date=runCatching {LocalDate.parse(due)}.getOrNull()
-        if(date==null) put("due","Usa una fecha válida: AAAA-MM-DD") else if(date<LocalDate.now()) put("due","Elige hoy o una fecha posterior")
+        if(date==null) put("due","Usa una fecha válida: AAAA-MM-DD") else if(!isDeadlineOpen(date, LocalDate.now())) put("due","Elige hoy o una fecha posterior")
     }
+
+    fun responseBlockReason(due: String, delivered: Boolean, today: LocalDate = LocalDate.now()): String? {
+        val deadline = runCatching { LocalDate.parse(due) }.getOrNull()
+        return when {
+            deadline == null || !isDeadlineOpen(deadline, today) -> "El plazo de entrega terminó"
+            delivered -> "Este trabajo ya fue entregado"
+            else -> null
+        }
+    }
+
+    private fun isDeadlineOpen(deadline: LocalDate, today: LocalDate): Boolean = !deadline.isBefore(today)
+
     fun response(value: String): String?=when {value.isBlank() -> "La respuesta no puede quedar vacía";value.trim().length>4000 -> "Usa hasta 4000 caracteres";else -> null}
     fun gradeTenths(value: String): Int? {
         val text=value.trim()

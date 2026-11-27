@@ -2,7 +2,17 @@ package cl.duoc.m.model
 
 // Modelos simples: describen datos, sin dibujar pantallas ni consultar SQLite.
 enum class Role { ESTUDIANTE, DOCENTE, UTP }
-enum class UnitStatus { BORRADOR, EN_REVISION, AUTORIZADO, PUBLICADO, DESHABILITADO }
+enum class UnitStatus {
+    BORRADOR, EN_REVISION, AUTORIZADO, PUBLICADO, DESHABILITADO;
+
+    fun allowedTransitions(): List<UnitStatus> = when (this) {
+        BORRADOR -> listOf(EN_REVISION)
+        EN_REVISION -> listOf(AUTORIZADO, BORRADOR)
+        AUTORIZADO -> listOf(PUBLICADO, BORRADOR)
+        PUBLICADO -> listOf(DESHABILITADO)
+        DESHABILITADO -> listOf(PUBLICADO, BORRADOR)
+    }
+}
 data class User(val id: Long, val username: String, val name: String, val role: Role, val course: String, val teacherId: Long?, val photo: String = "")
 data class Lesson(
     val id: Long, val subject: String, val title: String, val objective: String,

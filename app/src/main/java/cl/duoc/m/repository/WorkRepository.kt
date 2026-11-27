@@ -3,7 +3,6 @@ package cl.duoc.m.repository
 import android.content.ContentValues
 import android.database.Cursor
 import cl.duoc.m.model.*
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -77,9 +76,11 @@ class WorkRepository(private val helper: SchoolDatabase) {
         db.beginTransaction()
         try {
             val task=work(actor,id)
-            require(LocalDate.now().toString()<=task.dueDate) {"El plazo de entrega terminó"}
-            require(WorkRules.response(response)==null) {WorkRules.response(response).orEmpty()}
-            require(readSubmission(id,actor,true)?.delivered!=true) {"Este trabajo ya fue entregado"}
+            val delivered = readSubmission(id, actor, true)?.delivered == true
+            val blocked = WorkRules.responseBlockReason(task.dueDate, delivered)
+            require(blocked == null) { blocked.orEmpty() }
+            val responseError = WorkRules.response(response)
+            require(responseError == null) { responseError.orEmpty() }
             val values=ContentValues().apply {put("work_id",id);put("student_id",actor);put("response",response.trim());put("submitted_at",if(deliver) now() else "")}
             db.insertWithOnConflict("work_submissions",null,values,android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE).also {check(it!=-1L)}
             db.setTransactionSuccessful()

@@ -1,6 +1,7 @@
 package cl.duoc.m.repository
 
 import cl.duoc.m.data.remote.MpazApiService
+import cl.duoc.m.data.remote.dto.SubmissionDto
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
@@ -40,7 +41,8 @@ class RemoteWorkRepositoryTest {
                 .setHeader("Content-Type", "application/json")
                 .setBody(
                     """[{"id":1,"teacherId":2,"course":"2° Básico A","subject":"Lenguaje",
-                    "title":"Trabajo remoto","instructions":"Responde","dueDate":"2026-12-01","etiqueta":"demo"}]"""
+                    "title":"Trabajo remoto","instructions":"Responde","dueDate":"2026-12-01","etiqueta":"demo",
+                    "canSubmit":false,"submissionBlockReason":"Este trabajo ya fue entregado"}]"""
                 )
         )
         val repository = RemoteWorkRepository(api)
@@ -49,6 +51,8 @@ class RemoteWorkRepositoryTest {
 
         works shouldHaveSize 1
         works.first().title shouldBe "Trabajo remoto"
+        works.first().canSubmit shouldBe false
+        works.first().submissionBlockReason shouldBe "Este trabajo ya fue entregado"
         server.takeRequest().path shouldBe "/api/works"
     }
 
@@ -68,6 +72,39 @@ class RemoteWorkRepositoryTest {
         val repository = RemoteWorkRepository(api)
 
         runCatching { repository.delete(9) }.isFailure shouldBe true
+    }
+
+    @Test
+    fun exposesTheServerMessageWhenWorkAlreadyHasSubmissions() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(409)
+                .setBody("""{"message":"El trabajo tiene entregas y no se puede eliminar"}""")
+        )
+        val exception = runCatching { RemoteWorkRepository(api).delete(1) }.exceptionOrNull() as RemoteApiException
+        exception.status shouldBe 409
+        exception.message shouldBe "El trabajo tiene entregas y no se puede eliminar"
+    }
+
+    @Test
+    fun sendsSubmissionAndReviewThroughRetrofit() = runTest {
+        val submitted = """{"id":5,"workId":1,"studentId":3,"response":"Listo","submittedAt":"2026-11-27T10:00:00",
+            "gradeTenths":null,"feedback":"","published":false}"""
+        val published = """{"id":5,"workId":1,"studentId":3,"response":"Listo","submittedAt":"2026-11-27T10:00:00",
+            "gradeTenths":65,"feedback":"Bien","published":true}"""
+        server.enqueue(MockResponse().setResponseCode(201).setBody(submitted))
+        server.enqueue(MockResponse().setBody(published))
+        val repo = RemoteWorkRepository(api)
+        val delivery = repo.submit(SubmissionDto(workId = 1, studentId = 3, response = "Listo"))
+        val reviewed = repo.review(5, delivery.copy(gradeTenths = 65, feedback = "Bien", published = true))
+
+        val submitRequest = server.takeRequest()
+        submitRequest.method shouldBe "POST"
+        submitRequest.path shouldBe "/api/submissions"
+        val reviewRequest = server.takeRequest()
+        reviewRequest.method shouldBe "PUT"
+        reviewRequest.path shouldBe "/api/submissions/5"
+        reviewed.gradeTenths shouldBe 65
+        reviewed.published shouldBe true
     }
 
     @Test

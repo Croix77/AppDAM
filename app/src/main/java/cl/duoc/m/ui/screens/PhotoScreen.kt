@@ -3,7 +3,6 @@ package cl.duoc.m.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -20,8 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import cl.duoc.m.mvvm.event.MpazEvent
-import cl.duoc.m.mvvm.viewmodel.MpazViewModel
+import cl.duoc.m.viewmodel.MpazEvent
+import cl.duoc.m.viewmodel.MpazViewModel
 import cl.duoc.m.repository.MediaFiles
 import cl.duoc.m.ui.components.*
 import cl.duoc.m.viewmodel.*
@@ -68,13 +67,16 @@ fun PhotoScreen(s: SchoolUiState, vm: SchoolViewModel, mpaz: MpazViewModel) {
             savedPhoto = student.photo
         }
     }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by rememberSaveable(student.id) { mutableStateOf<String?>(null) }
+    var cameraDenied by rememberSaveable(student.id) { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     val mpazState by mpaz.state.collectAsState()
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) {
             pending = cameraPath
+            error = null
+            mpaz.onEvent(MpazEvent.ClearPhotoError)
         } else {
             File(cameraPath).delete()
             error = "Captura cancelada. La imagen guardada no cambió."
@@ -86,6 +88,7 @@ fun PhotoScreen(s: SchoolUiState, vm: SchoolViewModel, mpaz: MpazViewModel) {
             try {
                 pending = withContext(Dispatchers.IO) { MediaFiles.candidate(context, uri) }
                 error = null
+                mpaz.onEvent(MpazEvent.ClearPhotoError)
             } catch (e: Exception) {
                 error = e.message ?: "No pudimos cargar la imagen"
             } finally {
@@ -111,70 +114,55 @@ fun PhotoScreen(s: SchoolUiState, vm: SchoolViewModel, mpaz: MpazViewModel) {
 
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         mpaz.onEvent(MpazEvent.PermissionResult("cámara", granted))
-        if (granted) openCamera() else error = "Permiso de cámara rechazado."
-    }
-    val galleryPermissions = remember {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        cameraDenied = !granted
+        if (granted) {
+            error = null
+            openCamera()
         } else {
-            arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            error = "Permiso de cámara rechazado."
         }
     }
-    val galleryPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        val granted = result.values.all { it }
-        mpaz.onEvent(MpazEvent.PermissionResult("fototeca", granted))
-        if (granted) openGallery() else error = "Permiso de fototeca rechazado."
+    val requestCamera: () -> Unit = {
+        mpaz.onEvent(MpazEvent.RequestPermission("cámara"))
+        cameraPermission.launch(Manifest.permission.CAMERA)
     }
-
-    val retryPermission: () -> Unit = {
-        val permission = mpazState.pendingPermission ?: Manifest.permission.CAMERA
-        mpaz.onEvent(MpazEvent.RequestPermission(permission))
-        if (permission == Manifest.permission.CAMERA || permission == "cámara") {
-            cameraPermission.launch(Manifest.permission.CAMERA)
-        } else {
-            galleryPermission.launch(galleryPermissions)
-        }
-    }
+    val ready = !s.busy && !importing && !mpazState.uploadingPhoto
 
     Page("Imagen del estudiante", student.name) {
         Panel(if (pending.isBlank()) "Imagen actual" else "Vista previa sin guardar") {
             Avatar(pending.ifBlank { student.photo }, student.name)
         }
         error?.let { Notice(it, true) }
-        mpazState.permissionMessage?.let { Notice(it, true) }
-        mpazState.message?.let { Notice(it) }
-        mpazState.remoteError?.let { Notice(it, true) }
-        if (error != null || mpazState.permissionMessage != null) {
-            OutlinedButton(onClick = retryPermission) { Text("Reintentar permiso") }
+        if (cameraDenied) {
+            OutlinedButton(onClick = requestCamera, enabled = ready) { Text("Reintentar permiso de cámara") }
         }
-        Action("Elegir desde galería", !s.busy && !importing) {
-            if (galleryPermissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) {
-                openGallery()
-            } else {
-                mpaz.onEvent(MpazEvent.RequestPermission("fototeca"))
-                galleryPermission.launch(galleryPermissions)
-            }
-        }
-        Action("Tomar foto", !s.busy && !importing) {
+        Action("Elegir desde galería", ready, openGallery)
+        Action("Tomar foto", ready) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                cameraDenied = false
                 openCamera()
             } else {
-                mpaz.onEvent(MpazEvent.RequestPermission("cámara"))
-                cameraPermission.launch(Manifest.permission.CAMERA)
+                requestCamera()
             }
         }
         if (pending.isNotBlank()) {
-            Action("Guardar esta imagen", !s.busy && !importing) { vm.savePhoto(student.id, pending) }
+            Action("Guardar esta imagen", ready) { vm.savePhoto(student.id, pending) }
+            mpazState.photoError?.let { Notice(it, true) }
             Action(
-                "Subir foto al microservicio",
-                !mpazState.uploadingPhoto && mpazState.remoteError == null
+                if (mpazState.photoError == null) "Subir foto al microservicio" else "Reintentar subida",
+                ready
             ) { mpaz.onEvent(MpazEvent.UploadPhoto(student.id, pending)) }
             if (mpazState.uploadingPhoto) CircularProgressIndicator()
-            OutlinedButton(onClick = { mpaz.onEvent(MpazEvent.ClearMessage) }) { Text("Limpiar mensaje") }
-            OutlinedButton(onClick = { pending = "" }, enabled = !s.busy) { Text("Cancelar vista previa") }
+            OutlinedButton(
+                onClick = {
+                    pending = ""
+                    mpaz.onEvent(MpazEvent.ClearPhotoError)
+                },
+                enabled = ready
+            ) { Text("Cancelar vista previa") }
         }
         if (student.photo.isNotBlank()) {
-            OutlinedButton(onClick = { pending = ""; vm.removePhoto(student.id) }, enabled = !s.busy) {
+            OutlinedButton(onClick = { pending = ""; vm.removePhoto(student.id) }, enabled = ready) {
                 Text("Volver al avatar predeterminado")
             }
         }

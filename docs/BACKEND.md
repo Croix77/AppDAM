@@ -1,36 +1,30 @@
 # Backend EV4
 
-Microservicio demostrativo para el parcial 4, ubicado en `backend/mpaz-service`.
-
-## Tecnología
-
-- Java 17, Spring Boot 3.3.5, Maven 3.9.16.
-- Spring Web, Spring Data JPA, Validation, H2.
-- Base H2 en archivo `./data/mpaz` con `AUTO_SERVER=TRUE`; consola H2 habilitada.
-- Los archivos de fotos se escriben en `./data/photos`; el directorio se puede cambiar con `mpaz.photos.dir`.
-- Capa de servicio: `WorkService`, `SubmissionService` y `PhotoService`; los controladores solo validan y delegan.
-- Puerto 8080. CORS abierto solo para la demostración local.
-- Sin autenticación: no debe usarse en producción.
-
-## Ejecutar
+El microservicio `backend/mpaz-service` usa Java 17, Maven, Spring Boot, JPA y H2. La base persistente queda en `./data/mpaz` y los archivos de imágenes en `./data/photos`, relativos al directorio de ejecución.
 
 ```powershell
-cd backend\mpaz-service
-mvn spring-boot:run
+mvn -f backend/mpaz-service/pom.xml clean package
+mvn -f backend/mpaz-service/pom.xml spring-boot:run
+curl.exe http://localhost:8080/api/health
 ```
 
-Desde el emulador Android la URL base es `http://10.0.2.2:8080/`. Desde el equipo anfitrión es `http://localhost:8080/`. En un teléfono físico se debe reemplazar `10.0.2.2` por la IP de la máquina que ejecuta el servicio; `network_security_config.xml` ya permite HTTP local.
+El servicio inicia en el propio equipo y `/api/health` debe devolver `UP`. Usa las cuentas ficticias indicadas en el README. Spring Boot comprueba sus permisos por rol, curso y trabajo.
 
-## Datos semilla
+| Destino | Configuración de Android |
+|---|---|
+| Emulador | El valor predeterminado es `http://10.0.2.2:8080/`. |
+| Teléfono con USB | Ejecutar `adb -d reverse tcp:8080 tcp:8080` y compilar con `-PmpazBaseUrl=http://127.0.0.1:8080/`. |
+| Servidor de pruebas | Compilar con `-PmpazBaseUrl=https://servidor-de-pruebas/`. El servidor debe proporcionar HTTPS válido. |
 
-`DataInitializer` crea dos trabajos demostrativos (“Reseña de un cuento de Marcela Paz” y “Problemas con unidades y decenas”) y una entrega no publicada. Solo se insertan si la tabla `works` está vacía; por eso reiniciar el servicio conserva los cambios hechos desde la app.
+La propiedad cambia la dirección del servicio propio. JSONPlaceholder mantiene su dirección HTTPS independiente.
 
-## Pruebas
+## Recorrido remoto
 
-```powershell
-mvn test
-```
+1. El docente crea un trabajo en uno de sus cursos.
+2. El estudiante del curso lo abre desde **Más → Trabajos en la nube** y envía una respuesta.
+3. El docente guarda una corrección provisional o publica la nota y el comentario.
+4. El estudiante consulta la evaluación publicada en el mismo trabajo.
 
-Resultado verificado el 27 de noviembre de 2026: 5 pruebas correctas, 0 fallos. `WorkControllerTest` cubre listado, creación, actualización/eliminación y validación; `SubmissionControllerTest` cubre el filtro por `workId`; `PhotoControllerTest` cubre la subida multipart y el listado. `mvn package` dejó el jar ejecutable y `GET /api/health` respondió `UP` con el servicio en marcha.
+El servidor conserva las entregas y las evaluaciones publicadas. Puede editarse la etiqueta de un trabajo con entregas. Si se intenta eliminarlo, el servidor devuelve 409 con un mensaje que explica por qué. La caché de Android conserva listados para consultar sin conexión. Las operaciones de entrega y evaluación se realizan en línea.
 
-Los DTOs, entidades y controladores están documentados en [Endpoints](ENDPOINTS.md).
+`DataInitializer` agrega contenido ficticio a una base nueva. Al abrir datos antiguos, reasigna al docente las filas que quedaron con la combinación fija de curso y propietario que enviaba el formulario anterior. Conserva sus IDs y entregas. Consulta los [endpoints](ENDPOINTS.md) y la [verificación](VERIFICACION.md).

@@ -113,8 +113,11 @@ class SchoolFlowTest {
             compose.waitUntil(10000) {compose.onAllNodesWithText("Estado: ${status.uppercase().replace('Ó','O')}").fetchSemanticsNodes().isNotEmpty()}
         }
         compose.onNodeWithText("Volver").performClick()
-        compose.onNodeWithText("Consultar historial de cambios").performScrollTo().performClick()
+        compose.onNodeWithText("Historial").performClick()
         compose.onNodeWithText("Historial UTP").assertExists()
+        compose.waitUntil(10000) {
+            compose.onAllNodesWithText("PUBLICADO → DESHABILITADO", substring=true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
     @Test fun studentCanOpenAnAssignedUnitAndCannotEditPhotos() {
         login("estudiante","Aprendo123")

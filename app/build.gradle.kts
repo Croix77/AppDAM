@@ -1,4 +1,5 @@
 import java.io.File
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -23,6 +24,19 @@ val releaseSigningProperties = Properties().apply {
 val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
     .all { !releaseSigningProperties.getProperty(it).isNullOrBlank() }
 
+val mpazBaseUrl = providers.gradleProperty("mpazBaseUrl")
+    .orElse("http://10.0.2.2:8080/")
+    .map { value ->
+        val uri = URI(value.trim().trimEnd('/') + "/")
+        require(
+            uri.host != null && uri.rawUserInfo == null && uri.rawQuery == null &&
+                uri.rawFragment == null && (uri.scheme == "https" ||
+                (uri.scheme == "http" && uri.host in setOf("10.0.2.2", "127.0.0.1", "localhost")))
+        ) { "mpazBaseUrl requiere HTTPS o una dirección HTTP local de demostración" }
+        uri.toASCIIString()
+    }
+    .get()
+
 android {
     namespace = "cl.duoc.m"
     compileSdk {
@@ -35,10 +49,11 @@ android {
             "cl.duoc.m.validation" else "cl.duoc.m"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "MPAZ_BASE_URL", "\"$mpazBaseUrl\"")
     }
 
     signingConfigs {
@@ -54,6 +69,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (providers.gradleProperty("mpazDemoRelease").orNull == "true") {
+                applicationIdSuffix = ".ev4demo"
+            }
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -69,6 +87,7 @@ android {
         jvmTarget = "11"
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     testOptions {
@@ -86,12 +105,9 @@ val coverageExclusions = listOf(
 )
 val coverageIncludes = listOf(
     "cl/duoc/m/data/remote/**",
-    "cl/duoc/m/mvvm/**",
-    "cl/duoc/m/model/RemoteWorkRules*",
-    "cl/duoc/m/model/MpazDomainRules*",
-    "cl/duoc/m/repository/RemoteWork*",
-    "cl/duoc/m/repository/Sync*",
-    "cl/duoc/m/repository/ExternalApiRepository*"
+    "cl/duoc/m/model/**",
+    "cl/duoc/m/repository/**",
+    "cl/duoc/m/viewmodel/**"
 )
 
 tasks.withType<Test>().configureEach {

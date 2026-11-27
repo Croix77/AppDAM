@@ -1,15 +1,21 @@
 package cl.duoc.m.mpaz;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+
+import static cl.duoc.m.mpaz.TestAccounts.SOL;
+import static cl.duoc.m.mpaz.TestAccounts.TEACHER;
+import static org.hamcrest.Matchers.endsWith;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -23,26 +29,45 @@ class PhotoControllerTest {
     private MockMvc mvc;
 
     @Test
-    void uploadsAndListsPhoto() throws Exception {
-        MockMultipartFile file = new MockMultipartFile(
-                "file",
-                "avatar.jpg",
-                "image/jpeg",
-                "contenido-de-prueba".getBytes()
-        );
-
-        MvcResult created = mvc.perform(multipart("/api/photos")
-                        .file(file)
+    void teacherCanUploadAndListAnAssignedStudentPhoto() throws Exception {
+        mvc.perform(multipart("/api/photos")
+                        .file(jpeg())
+                        .header(AUTHORIZATION, TEACHER)
                         .param("studentId", "3"))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.studentId").value(3))
-                .andExpect(jsonPath("$.fileName").value(org.hamcrest.Matchers.containsString("avatar.jpg")))
-                .andReturn();
+                .andExpect(jsonPath("$.fileName").value(endsWith(".jpg")));
 
-        Number id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
-
-        mvc.perform(get("/api/photos").param("studentId", "3"))
+        mvc.perform(get("/api/photos").header(AUTHORIZATION, TEACHER).param("studentId", "3"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == %d)]".formatted(id.longValue())).exists());
+                .andExpect(jsonPath("$[0].studentId").value(3));
+    }
+
+    @Test
+    void refusesStudentUploadsAndNonImages() throws Exception {
+        mvc.perform(multipart("/api/photos")
+                        .file(jpeg())
+                        .header(AUTHORIZATION, SOL)
+                        .param("studentId", "3"))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/photos")
+                        .file(jpeg())
+                        .header(AUTHORIZATION, TEACHER)
+                        .param("studentId", "2"))
+                .andExpect(status().isNotFound());
+
+        MockMultipartFile wrongContent = new MockMultipartFile("file", "prueba.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        mvc.perform(multipart("/api/photos")
+                        .file(wrongContent)
+                        .header(AUTHORIZATION, TEACHER)
+                        .param("studentId", "3"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    private static MockMultipartFile jpeg() throws Exception {
+        ByteArrayOutputStream image = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "jpg", image);
+        return new MockMultipartFile("file", "avatar.jpg", "image/jpeg", image.toByteArray());
     }
 }

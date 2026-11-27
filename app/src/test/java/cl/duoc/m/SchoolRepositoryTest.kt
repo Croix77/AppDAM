@@ -1,13 +1,19 @@
 package cl.duoc.m
 
-import androidx.test.platform.app.InstrumentationRegistry
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import cl.duoc.m.model.*
 import cl.duoc.m.repository.*
 import org.junit.*
 import org.junit.Assert.*
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class SchoolRepositoryTest {
-    private val context=InstrumentationRegistry.getInstrumentation().targetContext
+    private val context=ApplicationProvider.getApplicationContext<Context>()
     private lateinit var helper: SchoolDatabase
     private lateinit var repo: SchoolRepository
     @Before fun setup() {context.deleteDatabase("school_test.db");helper=SchoolDatabase(context,"school_test.db");repo=SchoolRepository(helper)}
@@ -117,8 +123,9 @@ class SchoolRepositoryTest {
         context.deleteDatabase(name)
         val legacy=android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name),null)
         try {
-            val testContext=InstrumentationRegistry.getInstrumentation().context
-            testContext.assets.open("legacy_v1.sql").bufferedReader().use {it.readText()}.split(';').filter {it.isNotBlank()}.forEach {legacy.execSQL(it)}
+            val schema = requireNotNull(javaClass.getResourceAsStream("/legacy_v1.sql"))
+                .bufferedReader().use { it.readText() }
+            schema.split(';').filter { it.isNotBlank() }.forEach { legacy.execSQL(it) }
             listOf(1,2,3,4).forEach {id -> legacy.execSQL("INSERT INTO users(id,username,name,role,course,teacher_id,salt,password) VALUES(?,?,?,?,?,?,?,?)",arrayOf(id,"test$id","Test $id",if(id<3) "DOCENTE" else "ESTUDIANTE","2A",if(id>2) 2 else null,"salt","hash"))}
             SeedContent.insert(legacy)
             legacy.execSQL("INSERT INTO practice VALUES(3,1,0,1,'2026-01-01 10:00:00')")

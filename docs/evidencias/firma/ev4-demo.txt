@@ -1,0 +1,21 @@
+package: name='cl.duoc.m.ev4demo' versionCode='3' versionName='1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+SHA-256 del APK: B0134CDFDE68AADE45CF2EBA8AF7EDBDB043AFD1EF9B6C673234E712BE0C5F01
+JKS demo local: mpaz-ev4-demostracion.jks
+Salida de apksigner verify --verbose --print-certs:
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Explora Marcela Paz EV4 Demo, OU=Equipo 5
+Signer #1 certificate SHA-256 digest: 45c4032be307aa87cc057a9d4e1af2524b3bfef9d51d9516da979886c698d799
+Signer #1 certificate SHA-1 digest: 594ced003749d1ccfa3539fa9e3d4967e467d070
+Signer #1 certificate MD5 digest: 6d8673c4b3152964fa4c5e5f29e6d192
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 91c5c0e53b4a179c02651e5b2cd3e32e654af2666c2cbf0de57a290347195c5d
+Signer #1 public key SHA-1 digest: 0c909c9014360c1d6d772712ad1ce8d8499a0097
+Signer #1 public key MD5 digest: 6ac080aba6c2a40e76cd6b74c4122a8b

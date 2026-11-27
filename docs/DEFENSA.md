@@ -11,16 +11,16 @@ Duración objetivo: 15 minutos. Orden sugerido; se puede recortar la explicació
 
 ## Minuto 0-1 — Presentación
 
-“Equipo 5, Daniel y Tomás. Trabajamos sobre `AppDAM`. El MVP original quedó intacto y en EV4 agregamos un ViewModel nuevo, un microservicio, integración con Retrofit, caché offline, API externa, permisos, NavigationBar inferior, pruebas y APK firmado. `SchoolViewModel` no se modificó; toda lógica nueva quedó en `MpazViewModel`.”
+“Equipo 5, Daniel y Tomás. Trabajamos sobre `AppDAM`. El módulo local sigue usando SQLite. Los trabajos en la nube usan Retrofit y Spring Boot, y completan el recorrido de creación, entrega y evaluación. El ViewModel de la nube administra sus datos y la interfaz observa su estado.”
 
 ## Minuto 1-3 — MVVM y estado
 
-Mostrar `mvvm/viewmodel/MpazViewModel.kt`, `mvvm/state/MpazUiState.kt` y `mvvm/event/MpazEvent.kt`.
+Mostrar `viewmodel/SchoolViewModel.kt`, `viewmodel/MpazViewModel.kt`, `viewmodel/MpazUiState.kt` y `viewmodel/MpazEvent.kt`.
 
 - La UI observa `StateFlow<MpazUiState>`: lista remota, cargando, error, modo offline, publicaciones externas y permisos.
-- La UI envía eventos: `LoadRemoteWorks`, `CreateRemoteWork`, `DeleteRemoteWork`, `LoadPosts`, `PermissionResult`.
+- La UI envía eventos: `LoadRemoteWorks`, `CreateRemoteWork`, `DeleteRemoteWork`, `LoadExternalPosts`, `PermissionResult`.
 - Los repositorios hacen E/S; el ViewModel no conoce Compose.
-- El ViewModelFactory inyecta repositorios. Es el patrón MVVM de la guía 11 aplicado a las funciones nuevas sin tocar el ViewModel histórico.
+- El ViewModelFactory inyecta repositorios. Es el patrón MVVM de la guía 11 aplicado a los trabajos en la nube.
 
 ## Minuto 3-5 — Microservicio
 
@@ -32,7 +32,7 @@ Mostrar `backend/mpaz-service`.
 - `Submission` referencia a `Work`, guarda respuesta, fecha, nota en décimos, feedback y `published`.
 - `Photo` guarda `studentId`, nombre de archivo y fecha; el archivo se escribe en `./data/photos` o en la ruta de `mpaz.photos.dir`.
 - Endpoints: `GET/POST/PUT/DELETE /api/works`, `GET/POST/PUT /api/submissions`, `GET/POST /api/photos`, `GET /api/health`.
-- Datos semilla de `DataInitializer`; la tabla no se reinicia en cada arranque.
+- Spring Boot valida las credenciales demo y limita acciones por rol, curso y propietario. Un trabajo con entregas se conserva y el intento de borrado devuelve 409. Los datos iniciales se cargan al crear la base.
 - Ejecutar en vivo si hace falta: `curl.exe http://localhost:8080/api/health`.
 
 ## Minuto 5-6 — API externa vs microservicio
@@ -50,20 +50,20 @@ Mostrar `RemoteWorkRepository`, `RemoteWorkCache` y `SyncRepository`.
 
 - `SyncRepository.refresh()` consulta `/api/works`, guarda en SQLite y entrega datos al ViewModel.
 - Si falla la red, se entrega la caché con `offline = true` y la UI avisa “Sin conexión”.
-- `RemoteWorkCache.saveAll` borra y reinserta la tabla, así que los borrados del servidor también desaparecen en el teléfono.
+- Al actualizar la lista, SQLite reemplaza la copia de la cuenta. Las entregas y correcciones requieren conexión.
 - El MVP local de cursos y colaboradores sigue en SQLite/DataStore; solo la parte EV4 se sincroniza.
-- Para fotos, `PhotoScreen` manda eventos de permiso al ViewModel, ofrece “Reintentar permiso” y envía el archivo por multipart a `POST /api/photos`; el backend guarda el registro y el archivo.
+- Para fotos, Android solicita permiso de cámara y el selector del sistema concede acceso a la imagen seleccionada. El docente confirma la imagen. La subida es independiente del avatar local y puede reintentarse si falla.
 
 ## Minuto 7-8 — Pruebas en vivo
 
 Ejecutar una prueba unitaria nueva y una del backend:
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest --tests "cl.duoc.m.mvvm.MpazViewModelTest" --no-daemon
+.\gradlew.bat :app:testDebugUnitTest --tests "cl.duoc.m.viewmodel.MpazViewModelTest" --no-daemon
 mvn -f backend\mpaz-service\pom.xml test -Dtest=WorkControllerTest,PhotoControllerTest
 ```
 
-Explicar: las pruebas usan MockK/MockWebServer/Robolectric/MockMvc; validan eventos, permisos, reglas de dominio, errores, caché, CRUD y carga de fotos sin depender de la UI. El total verificado es 59 pruebas JVM, 30 instrumentadas y 5 del backend. La cobertura del núcleo EV4 es 96,11% de línea y 85,23% de rama, por encima del 80% pedido.
+Explicar que hay pruebas de ViewModel, repositorios, interfaz y backend. Mostrar el informe actualizado de [verificación](VERIFICACION.md) y explicar las capas incluidas en JaCoCo.
 
 ## Minuto 8-10 — Cambio en vivo de `etiqueta`
 
@@ -75,7 +75,7 @@ Este bloque es la evidencia clave de IE3.1.3 (40%).
 4. Verificar el mismo valor en el servidor con:
 
    ```powershell
-   curl.exe 'http://localhost:8080/api/works/1'
+   curl.exe -u docente "http://localhost:8080/api/works/1"
    ```
 
 5. Pulsar otra vez **Actualizar desde servidor** y mostrar en pantalla `Etiqueta: defensa-vivo`.
@@ -85,32 +85,23 @@ Si el docente pide un cambio de código en vivo en lugar de un cambio de valor, 
 
 ## Minuto 10-11 — APK firmado
 
-Mostrar `app/release/app-release.apk` y `docs/FIRMA_APK.md`.
-
-- `assembleRelease` usa `app/release/signing.demo.properties` por defecto.
-- Alias `mpaz-demo`, keystore demo local `app/release/mpaz-demo-release.jks`, no versionado por seguridad.
-- Verificado con `apksigner`: esquema v2 y un firmante.
-- SHA-256 del APK: `E3EBC8DC60F1D866F1714B65FFCE5304007D99C98EA012EE3274485B4E2C23CC`.
-- Para una publicación real se requiere una clave privada fuera de Git; la incluida es solo académica.
+Mostrar el APK firmado utilizado en la demostración y su resultado con `apksigner verify`. Consultar [Firma](FIRMA_APK.md) para distinguir la versión anterior, la demostración y la actualización firmada con la llave original.
 
 ## Minuto 11-12 — GitHub y Trello
 
-- Cambios locales verificados; no se crearon commits nuevos ni se hizo push por decisión del usuario.
-- Trello local: `docs/trello_import.csv` y copia en `docs/evidencias/trello/` con tarjetas, autores y hashes.
-- El enlace de invitación de Trello está en `README.md`; los apellidos, número de equipo y enlaces AVA deben completarse con datos reales del usuario; no inventarlos.
-- Explicar que la colaboración queda documentada en tarjetas importables y que los commits con autoría real y la publicación manual están pendientes de autorización.
+Mostrar commits con su autoría real y el tablero con tareas y responsables efectivos. El CSV de planificación sirve para organizar las tarjetas. Las capturas del tablero y la entrega de AVA se reúnen con el equipo.
 
 ## Minuto 12-13 — Rúbrica y evidencia
 
 | Parcial | Indicador | Peso | Evidencia |
 |---|---|---:|---|
-| 4 | IE3.1.1 | 15% | Flujos y NavigationBar; 30 tests instrumentados correctos. |
-| 4 | IE3.1.2 | 15% | Microservicio, H2, CRUD, service layer, fotos y 5 tests MockMvc. |
+| 4 | IE3.1.1 | 15% | Flujos y NavigationBar por rol. Resultados en Verificación. |
+| 4 | IE3.1.2 | 15% | Microservicio Spring Boot, H2, permisos y pruebas MockMvc. |
 | 4 | IE3.1.3 | 15% | Retrofit, CRUD remoto, caché y botones “Actualizar desde servidor” / “Editar etiqueta”. |
 | 4 | IE3.1.4 | 15% | Pantalla “Recursos externos” con JSONPlaceholder y detalle por id. |
-| 4 | IE3.2.1 | 15% | 59 tests JVM; cobertura 96,11% línea y 85,23% rama en núcleo EV4. |
-| 4 | IE3.3.1 | 10% | APK firmado y `apksigner verify` correcto; evidencia en `docs/evidencias/firma/`. |
-| 4 | IE3.3.2 | 15% | Trello importable y evidencia local; commits con autoría real y publicación pendientes por decisión del usuario. |
+| 4 | IE3.2.1 | 15% | Pruebas JVM y cobertura medida sobre las capas de lógica local y remota. |
+| 4 | IE3.3.1 | 10% | APK y comprobación de firma. Evidencia de la llave según el canal acordado con el docente. |
+| 4 | IE3.3.2 | 15% | Historial Git, tablero y evidencia de participación real del equipo. |
 | 5 | IE3.1.1 | 12% | Demo en vivo de app, backend y CRUD. |
 | 5 | IE3.1.2 | 12% | Explicación de entidades, endpoints y persistencia. |
 | 5 | IE3.1.3 | 40% | Cambio en vivo de `etiqueta` en el minuto 8. |
@@ -121,6 +112,6 @@ Mostrar `app/release/app-release.apk` y `docs/FIRMA_APK.md`.
 
 ## Minuto 13-15 — Cierre
 
-“Queda pendiente la instalación en teléfono físico, completar apellidos/número de equipo y enlaces AVA, crear los commits con autoría real y publicar manualmente si se autoriza. El código local está verificado: build, lint, 59 tests JVM, 30 instrumentados, 5 del backend, cobertura, health real y firma. No se subió ni pusheó nada.”
+Presentar los resultados ejecutados en [Verificación](VERIFICACION.md) y señalar los puntos que el equipo debe comprobar en el teléfono, Trello y AVA.
 
-Preparar respuestas cortas para: por qué no Room/Hilt, por qué la cobertura está enfocada al núcleo EV4, diferencia entre caché y base local original, y por qué el keystore demo no sirve para producción.
+Preparar respuestas sobre el alcance de la cobertura, la diferencia entre la base local y la caché, y el uso de una llave separada para la demostración.

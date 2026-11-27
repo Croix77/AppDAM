@@ -13,7 +13,8 @@ interface RemoteWorkStore {
     fun delete(id: Long)
 }
 
-class RemoteWorkCache(context: Context) : SQLiteOpenHelper(context, "mpaz_remote_cache.db", null, 1), RemoteWorkStore {
+class RemoteWorkCache(context: Context, accountId: Long) :
+    SQLiteOpenHelper(context, "mpaz_remote_cache_account_${accountId}.db", null, 1), RemoteWorkStore {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE remote_work(

@@ -1,21 +1,21 @@
-# Arquitectura del MVP MPAZ PRO 2.º
+# Arquitectura de Explora Marcela Paz
 
-Documento mantenido por NQDESTROYER y actualizado para la rama `feature/entrega-parcial-2`. Reemplaza el diseño inicial de seis niveles y doce tablas por el alcance real del MVP: una aplicación Android local, con datos ficticios y tres perfiles.
+La aplicación Android usa Jetpack Compose y MVVM. Tiene un flujo de aprendizaje local y un flujo de trabajos conectado al microservicio de demostración de EV4.
 
 ## 1. Alcance
 
 - Aplicación Android para reforzar contenidos de Segundo Básico (7 u 8 años).
-- Un solo dispositivo: no hay sincronización entre teléfonos ni backend.
-- Persistencia local con SQLite y una preferencia de accesibilidad con DataStore.
+- Unidades, evaluaciones y trabajos locales en SQLite. Preferencia de lectura en DataStore.
+- Trabajos en la nube, entregas y correcciones remotas en Spring Boot con H2.
 - Contenido de demostración original. Los objetivos son descriptivos y deben validarse con el docente.
-- Sin datos reales, sin diagnósticos automáticos y sin inteligencia artificial.
+- Cuentas, imágenes y datos ficticios para la demostración.
 
 ## 2. Roles
 
 | Rol | Puede hacer | No puede hacer |
 |---|---|---|
-| Estudiante | Ver unidades publicadas y asignadas, leer, escuchar audio, practicar, rendir la prueba y revisar sus respuestas. | Ver informes pedagógicos, cambiar su imagen o administrar contenidos. |
-| Docente | Ver sus estudiantes, asignar unidades autorizadas, definir fechas e intentos, revisar informes, guardar observaciones, descargar el informe y administrar la imagen ficticia. | Crear unidades, publicar contenidos o modificar asignaturas. |
+| Estudiante | Ver sus unidades, practicar, rendir pruebas y consultar sus resultados. Entregar trabajos de su curso y consultar evaluaciones publicadas. | Ver informes pedagógicos, cambiar su imagen o administrar contenidos. |
+| Docente | Gestionar asignaciones, informes, imágenes ficticias y trabajos de sus cursos. Corregir entregas y publicar sus evaluaciones. | Crear unidades, publicar contenidos o modificar asignaturas. |
 | UTP | Crear y editar borradores, agregar preguntas, cambiar estados, publicar o deshabilitar unidades y consultar el historial. | Ver informes pedagógicos de estudiantes. |
 
 ## 3. Navegación implementada
@@ -35,6 +35,7 @@ Documento mantenido por NQDESTROYER y actualizado para la rama `feature/entrega-
 | Imagen ficticia del estudiante | `photo` | Docente | `ui/screens/PhotoScreen.kt` |
 | Editor de unidad y preguntas | `editor` | UTP | `ui/screens/StaffScreens.kt` |
 | Historial de cambios | `audit` | UTP | `navigation/SchoolApp.kt` |
+| Trabajos en la nube | `remote-works` y `remote-works/{workId}` | Docente / Estudiante | `ui/screens/RemoteWorksScreen.kt` |
 
 La barra superior permite volver, cambiar el tamaño del texto con A+/A− y cerrar sesión. Las transiciones entre rutas usan un fundido breve.
 
@@ -43,16 +44,17 @@ La barra superior permite volver, cambiar el tamaño del texto con A+/A− y cer
 | Capa | Responsabilidad | Archivos |
 |---|---|---|
 | `model` | Datos, roles, estados y reglas de validación reutilizables. | `model/SchoolModels.kt` |
-| `repository` | Consultas SQLite, permisos, transacciones, archivos y DataStore. | `repository/*.kt` |
-| `viewmodel` | Estado de pantalla con `StateFlow`, acciones y errores. | `viewmodel/SchoolViewModel.kt` |
+| `repository` | SQLite, archivos, preferencias, sesión compartida y acceso a las fuentes de datos. | `repository/*.kt` |
+| `data/remote` | Contratos Retrofit y formatos de solicitudes y respuestas. | `data/remote/*.kt` |
+| `viewmodel` | Coordina las acciones y publica datos, carga y errores con `StateFlow`. | `viewmodel/SchoolViewModel.kt`, `viewmodel/MpazViewModel.kt` |
 | `navigation` | Rutas, barra superior y entradas según el rol. | `navigation/SchoolApp.kt` |
 | `ui` | Pantallas, componentes y tema Material 3. | `ui/**` |
 
-Flujo: una pantalla llama una acción del ViewModel; el ViewModel valida, pide datos al repositorio y actualiza `SchoolUiState`; Compose observa el estado y se recompone. La UI no consulta SQLite directamente.
+Una pantalla envía una acción al ViewModel. Este llama al repositorio y actualiza el estado que observa Compose. `SchoolSession` comparte la cuenta autenticada en memoria después de validar el login local. Para exportar un informe, la pantalla abre el selector de destino y el ViewModel pide a `ReportFileWriter` que escriba el TXT.
 
 En el rol estudiante, la ruta `home` muestra las asignaturas y la ruta `subject` muestra las unidades de la asignatura elegida.
 
-## 5. Base de datos local (SQLite versión 2)
+## 5. Base de datos local (SQLite versión 3)
 
 | Tabla | Responsabilidad |
 |---|---|
@@ -65,6 +67,7 @@ En el rol estudiante, la ruta `home` muestra las asignaturas y la ruta `subject`
 | `test_answers` | Respuestas seleccionadas en cada intento. |
 | `notes` | Observación del docente y su validación. |
 | `audit` | Fecha, actor y acción de gestión UTP. |
+| `school_work`, `work_students`, `work_submissions` | Trabajos locales por curso, destinatarios, respuestas y correcciones. |
 
 ### Relación con el diseño inicial
 
@@ -79,11 +82,11 @@ En el rol estudiante, la ruta `home` muestra las asignaturas y la ruta `subject`
 | Informe pedagógico | Se construye desde `attempts`, `test_answers` y `notes`; no se duplica en otra tabla. |
 | Curso y Estudiante_Curso | `users.course` y `users.teacher_id`; el MVP no administra cursos ni altas. |
 
-La simplificación evita duplicar datos y mantiene el MVP entendible para el nivel del curso. No se usa Room, Hilt, Retrofit ni un backend porque la aplicación es local y las guías no los requieren.
+El trabajo remoto se guarda en H2. Retrofit conecta Android con el [backend](BACKEND.md) y la caché SQLite conserva el último listado disponible por cuenta.
 
 ## 6. Reglas de negocio principales
 
-- UTP: `BORRADOR → EN_REVISION → AUTORIZADO → PUBLICADO → DESHABILITADO`.
+- `UnitStatus` define las transiciones de UTP que usan el ViewModel y el repositorio.
 - Antes de autorizar o publicar se exige al menos una pregunta de práctica y una de prueba.
 - El docente solo asigna unidades `AUTORIZADO` o `PUBLICADO`.
 - El estudiante solo ve unidades `PUBLICADO` que además le fueron asignadas.
@@ -91,6 +94,7 @@ La simplificación evita duplicar datos y mantiene el MVP entendible para el niv
 - El intento y sus respuestas se guardan en una transacción.
 - El informe es exclusivo del docente y no genera diagnósticos automáticos.
 - La imagen solo la administra el docente y debe ser ficticia.
+- `WorkRules` valida el plazo local para mostrar la disponibilidad y volver a comprobarla al guardar. El servidor decide la disponibilidad de las entregas remotas.
 
 ## 7. Recursos nativos utilizados
 
@@ -100,12 +104,11 @@ La simplificación evita duplicar datos y mantiene el MVP entendible para el niv
 
 ## 8. Fuera de alcance del MVP
 
-- Backend, sincronización, autenticación de servidor y multi-dispositivo.
+- Sincronización de todas las unidades y datos locales entre dispositivos.
 - CRUD de asignaturas, cursos o instituciones.
 - Gestor UTP de audios e imágenes por unidad.
 - Informe consolidado por curso u objetivo más allá del detalle por estudiante y unidad.
-- Firma release si el docente no la exige; el APK de prueba es debug.
-- Diagnósticos automáticos, IA generativa y datos reales de estudiantes.
+- Diagnósticos automáticos y datos reales de estudiantes.
 
 ## 9. Trazabilidad con la rúbrica
 

@@ -118,3 +118,25 @@ La ampliación usa tres tablas SQLite nuevas y migración de versión 2 a 3, sin
 La nota se guarda en décimas enteras y se presenta con coma (65 → 6,5). La validación rechaza más de un decimal y valores fuera de rango. Entrega y publicación usan transacciones y comprueban rol, destinatario, plazo y estado. El detalle paso a paso, las clases y los límites están en TRABAJOS_Y_CURSOS.md.
 
 Las pantallas reutilizan los componentes de las guías. FilterChip elige asignatura/pestaña; AlertDialog confirma las acciones finales; imePadding deja espacio al teclado dentro de las páginas desplazables. No se agrega una librería ni un servidor.
+
+## Trabajos remotos y Retrofit
+
+El botón envía un evento al `MpazViewModel`. El ViewModel valida los datos y pide al repositorio que llame al microservicio mediante Retrofit. Spring Boot comprueba la cuenta, el curso y los permisos antes de guardar en H2. Si guarda, el ViewModel actualiza la lista y avisa a la pantalla. Si falla, el formulario mantiene lo escrito.
+
+Por ejemplo, el docente crea un trabajo y un estudiante del curso lo ve al consultar la lista. Después de entregarlo, el docente corrige la respuesta. El servidor devuelve la nota y el comentario al estudiante cuando la revisión queda publicada.
+
+La autenticación HTTP Basic se usa con las cuentas de demostración. Android conserva las credenciales solo en memoria durante la sesión. JSONPlaceholder usa otra instancia de Retrofit. El archivo SQLite de caché contiene el último listado disponible de la cuenta y permite consultarlo sin conexión. Las entregas y las correcciones se guardan en el servidor.
+
+## Pruebas y cobertura
+
+La Guía 15 distingue las pruebas de lógica de las pruebas de interfaz. Las primeras se ejecutan en `src/test` con JUnit, MockK y corrutinas de prueba. Robolectric permite ejecutar allí las verificaciones de SQLite y del ViewModel local. En `src/androidTest`, Compose comprueba las acciones que ve el usuario en un emulador.
+
+`jacocoTestReport` mide las clases de `model`, `repository`, `viewmodel` y `data/remote`. Las pruebas del backend y los recorridos del emulador se registran aparte. Los porcentajes y los pasos para repetir las pruebas están en [Verificación](VERIFICACION.md).
+
+## Organización del ViewModel y de las reglas
+
+`SchoolViewModel` coordina el flujo local y `MpazViewModel` coordina la nube. Ambos están en `viewmodel`. Cuando SQLite valida el inicio de sesión, `SchoolSession` comunica la cuenta autenticada en memoria. Los dos flujos se cierran al salir de esa cuenta.
+
+La regla del plazo local está en `WorkRules`. La usa el ViewModel para preparar el estado del formulario y la reutiliza el repositorio antes de escribir. `UnitStatus` define una sola lista de transiciones por estado. Para los trabajos remotos, Spring Boot devuelve la disponibilidad y vuelve a comprobarla cuando recibe una entrega.
+
+Al exportar un informe, Android abre el selector desde la pantalla. El ViewModel recibe el destino y pide a `ReportFileWriter` que escriba el TXT. La pantalla observa el resultado del guardado.

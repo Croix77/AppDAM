@@ -85,10 +85,12 @@ class SyncRepositoryTest {
     }
 
     @Test
-    fun cachedReturnsStoreContents() {
-        val repository = SyncRepository(mockk(relaxed = true), FakeStore(listOf(work)))
-
-        repository.cached() shouldHaveSize 1
+    fun rejectedAuthorizationDoesNotExposeCache() = runTest {
+        val remote = mockk<RemoteWorkRepository>()
+        val denied = RemoteApiException(401, "Credenciales inválidas")
+        coEvery { remote.works() } throws denied
+        val repository = SyncRepository(remote, FakeStore(listOf(work)))
+        runCatching { repository.refresh() }.exceptionOrNull() shouldBe denied
     }
 
     @Test

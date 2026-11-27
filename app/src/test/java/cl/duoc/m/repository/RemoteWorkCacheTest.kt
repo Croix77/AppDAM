@@ -40,14 +40,14 @@ class RemoteWorkCacheTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        context.deleteDatabase("mpaz_remote_cache.db")
-        cache = RemoteWorkCache(context)
+        context.deleteDatabase("mpaz_remote_cache_account_2.db")
+        cache = RemoteWorkCache(context, 2)
     }
 
     @After
     fun tearDown() {
         cache.close()
-        context.deleteDatabase("mpaz_remote_cache.db")
+        context.deleteDatabase("mpaz_remote_cache_account_2.db")
     }
 
     @Test
@@ -96,5 +96,17 @@ class RemoteWorkCacheTest {
         cache.onUpgrade(cache.writableDatabase, 1, 2)
 
         cache.all().shouldBeEmpty()
+    }
+
+    @Test
+    fun keepsCachedRowsSeparateAcrossAccounts() {
+        cache.save(first)
+        context.deleteDatabase("mpaz_remote_cache_account_3.db")
+        RemoteWorkCache(context, 3).use { studentCache ->
+            studentCache.all().shouldBeEmpty()
+            studentCache.save(second)
+            cache.all() shouldBe listOf(first)
+        }
+        context.deleteDatabase("mpaz_remote_cache_account_3.db")
     }
 }

@@ -1,14 +1,20 @@
 package cl.duoc.m
 
-import androidx.test.platform.app.InstrumentationRegistry
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import cl.duoc.m.model.*
 import cl.duoc.m.repository.*
 import org.junit.*
 import org.junit.Assert.*
 import java.time.LocalDate
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class WorkRepositoryTest {
-    private val context=InstrumentationRegistry.getInstrumentation().targetContext
+    private val context=ApplicationProvider.getApplicationContext<Context>()
     private lateinit var helper: SchoolDatabase
     private lateinit var works: WorkRepository
     private lateinit var school: SchoolRepository

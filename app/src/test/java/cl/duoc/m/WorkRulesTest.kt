@@ -24,4 +24,17 @@ class WorkRulesTest {
         assertTrue(WorkRules.creation("Relato","Instrucciones","2026-02-30").containsKey("due"))
         assertTrue(WorkRules.creation("Relato","Instrucciones",LocalDate.now().minusDays(1).toString()).containsKey("due"))
     }
+
+    @Test fun responseIsAcceptedThroughTheDeadlineUnlessAlreadyDelivered() {
+        val today = LocalDate.of(2026, 11, 27)
+        assertNull(WorkRules.responseBlockReason(today.toString(), delivered = false, today = today))
+        assertEquals(
+            "El plazo de entrega terminó",
+            WorkRules.responseBlockReason(today.minusDays(1).toString(), delivered = false, today = today)
+        )
+        assertEquals(
+            "Este trabajo ya fue entregado",
+            WorkRules.responseBlockReason(today.toString(), delivered = true, today = today)
+        )
+    }
 }

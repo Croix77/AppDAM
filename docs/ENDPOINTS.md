@@ -1,84 +1,27 @@
 # Endpoints EV4
 
-Base local: `http://localhost:8080/` en el equipo y `http://10.0.2.2:8080/` en el emulador. Todas las respuestas son JSON. `GET /api/health` es público y no requiere datos.
+Base de desarrollo: `http://localhost:8080/` en el PC, `http://10.0.2.2:8080/` en el emulador. Retrofit utiliza las credenciales del usuario ficticio para enviar autenticación HTTP Basic al servicio propio.
 
-## Trabajos
+| Método y ruta | Cuenta y operación | Respuesta |
+|---|---|---|
+| `GET /api/health` | Público. Comprueba que el servicio está operativo. | 200, `UP`. |
+| `GET /api/works` | Docente: sus trabajos. Estudiante: trabajos de su curso. | 200, lista. |
+| `GET /api/works/{id}` | Docente dueño o estudiante del curso. | 200, trabajo. |
+| `POST /api/works` | Docente, con un curso a su cargo. | 201, trabajo. |
+| `PUT /api/works/{id}` | Docente dueño. Con entregas, permite cambiar la etiqueta. | 200, trabajo actualizado. |
+| `DELETE /api/works/{id}` | Docente dueño. | 204 al eliminar, 409 si hay entregas. |
+| `GET /api/submissions?workId={id}` | Docente: entregas del trabajo. Estudiante: su entrega y la evaluación publicada. | 200, lista. |
+| `POST /api/submissions` | Estudiante del curso, una entrega dentro del plazo. | 201, entrega. |
+| `PUT /api/submissions/{id}` | Docente dueño. Guarda revisión o publica nota y comentario. | 200, entrega actualizada. |
+| `GET /api/photos` | Docente, registros de sus alumnos. | 200, lista. |
+| `POST /api/photos` | Docente asignado, archivo de imagen ficticia. | 201, registro. |
 
-| Método | Ruta | Descripción | Respuesta |
-|---|---|---|---|
-| GET | `/api/works` | Lista ordenada por `dueDate` e `id`. | 200, array de `WorkResponse`. |
-| GET | `/api/works/{id}` | Obtiene un trabajo. | 200 o 404. |
-| POST | `/api/works` | Crea un trabajo validado. | 201, `WorkResponse`. |
-| PUT | `/api/works/{id}` | Actualiza un trabajo existente. | 200 o 404. |
-| DELETE | `/api/works/{id}` | Elimina un trabajo. | 204 o 404. |
+El servicio devuelve 401 si faltan credenciales válidas, 403 si la cuenta no tiene permiso, 400 para datos de entrada inválidos, 404 para un recurso inexistente y 409 para un conflicto de estado.
 
-`WorkRequest`:
+`WorkRequest` contiene `teacherId`, `course`, `subject`, `title`, `instructions`, `dueDate` (AAAA-MM-DD) y `etiqueta` opcional. El servidor verifica el docente autenticado y sus cursos.
 
-```json
-{
-  "teacherId": 2,
-  "course": "2° Básico A",
-  "subject": "Lenguaje",
-  "title": "Reseña de un cuento",
-  "instructions": "Escribe una reseña breve.",
-  "dueDate": "2026-12-04",
-  "etiqueta": "demo"
-}
-```
+La lista y el detalle de trabajos devuelven `canSubmit` y `submissionBlockReason` para la cuenta autenticada. Android consulta el detalle para habilitar la entrega. Spring Boot usa la misma regla antes de guardar, con el día de vencimiento incluido y una sola entrega por estudiante.
 
-`teacherId` y `dueDate` son obligatorios; `course`, `subject`, `title` e `instructions` no pueden estar vacíos y tienen límites de longitud; `etiqueta` puede omitirse y se guarda como cadena vacía.
+`SubmissionRequest` contiene `workId`, `studentId`, `response` y, en la revisión del docente, `gradeTenths`, `feedback` y `published`. La nota se guarda en décimos, por ejemplo 65 es 6,5. Publicar exige nota y comentario.
 
-## Entregas
-
-| Método | Ruta | Descripción | Respuesta |
-|---|---|---|---|
-| GET | `/api/submissions` | Lista todas; `?workId=1` filtra por trabajo. | 200, array de `SubmissionResponse`. |
-| POST | `/api/submissions` | Crea una entrega; `submittedAt` lo asigna el servidor. | 201, `SubmissionResponse`. |
-| PUT | `/api/submissions/{id}` | Actualiza una entrega existente. | 200 o 404. |
-
-`SubmissionRequest`:
-
-```json
-{
-  "workId": 1,
-  "studentId": 3,
-  "response": "El cuento muestra la imaginación.",
-  "gradeTenths": 70,
-  "feedback": "Buen resumen.",
-  "published": true
-}
-```
-
-`gradeTenths` usa décimos de nota: 10 a 70 equivale a 1,0 a 7,0. `published` controla que el estudiante vea la evaluación.
-
-## Fotos
-
-| Método | Ruta | Descripción | Respuesta |
-|---|---|---|---|
-| GET | `/api/photos` | Lista los registros de fotos subidas. | 200, array de `PhotoResponse`. |
-| POST | `/api/photos` | Recibe `studentId` como campo de texto y `file` como archivo multipart. | 201, `PhotoResponse`. |
-
-`PhotoResponse`:
-
-```json
-{
-  "id": 1,
-  "studentId": 3,
-  "fileName": "avatar.jpg",
-  "uploadedAt": "2026-11-27T21:02:21Z"
-}
-```
-
-El contenido binario se guarda en `./data/photos` o en la ruta configurada en `mpaz.photos.dir`. Los DTOs no exponen la ruta local del archivo.
-
-## Salud
-
-`GET /api/health` responde:
-
-```json
-{"status":"UP","service":"mpaz-service","timestamp":"2026-11-27T..."}
-```
-
-## Uso desde Android
-
-`RetrofitInstance.mpazApi` usa `ApiConfig.MPAZ_BASE_URL`. `RemoteWorkRepository` envuelve `works`, `work`, `create`, `update`, `delete`, `submissions`, `uploadPhoto` y `health`. `SyncRepository.refresh()` escribe la respuesta en `RemoteWorkCache`; si falla la red, entrega la caché con `offline = true`. `PhotoScreen` envía eventos de permiso y subida a `MpazViewModel`, que usa `SyncRepository.uploadPhoto`. `ExternalApiRepository` consulta separadamente `https://jsonplaceholder.typicode.com/`.
+La foto usa multipart con `studentId` y `file`. La API externa usa `GET https://jsonplaceholder.typicode.com/posts` y `GET /posts/{id}`, con otra instancia de Retrofit que no envía las credenciales del servicio propio.

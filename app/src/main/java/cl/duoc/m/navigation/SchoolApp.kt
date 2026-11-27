@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
@@ -29,9 +29,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.*
+import androidx.navigation.navArgument
 import cl.duoc.m.model.Role
-import cl.duoc.m.mvvm.viewmodel.MpazViewModel
+import cl.duoc.m.viewmodel.MpazViewModel
 import cl.duoc.m.ui.HomeScreen
 import cl.duoc.m.ui.SubjectUnitsScreen
 import cl.duoc.m.ui.components.*
@@ -41,8 +43,8 @@ import cl.duoc.m.viewmodel.SchoolViewModel
 
 private fun iconFor(label: String): ImageVector = when (label) {
     "Inicio", "Cursos", "Gestión" -> Icons.Filled.Home
-    "Trabajos" -> Icons.Filled.List
-    "Curso" -> Icons.Filled.MenuBook
+    "Trabajos" -> Icons.AutoMirrored.Filled.List
+    "Curso" -> Icons.AutoMirrored.Filled.MenuBook
     "Unidades" -> Icons.Filled.Edit
     "Historial" -> Icons.Filled.History
     "Perfil" -> Icons.Filled.Person
@@ -54,9 +56,10 @@ private fun iconFor(label: String): ImageVector = when (label) {
 fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
     val s by vm.state.collectAsState()
     val context = LocalContext.current
-    val factory = remember(context) { MpazViewModel.factory(context) }
+    val factory = remember(context, vm) { MpazViewModel.factory(context, vm.session) }
     val mpaz: MpazViewModel = viewModel(factory = factory)
     val m by mpaz.state.collectAsState()
+    val logout = vm::logout
 
     MPAZPRO_GrupoTheme(largeText = s.largeText) {
         val snackbar = remember { SnackbarHostState() }
@@ -84,7 +87,8 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
             val entry by nav.currentBackStackEntryAsState()
             val route = entry?.destination?.route
             val user = s.user
-            val tabs = user?.let { mpaz.tabsFor(it.role) }.orEmpty()
+            val tabs = user?.let { tabsFor(it.role) }.orEmpty()
+            val canOpenCloudWorks = user?.role == Role.DOCENTE || user?.role == Role.ESTUDIANTE
 
             Scaffold(
                 topBar = {
@@ -125,20 +129,22 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                                 nav.navigate("resources") { launchSingleTop = true }
                                             }
                                         )
-                                        DropdownMenuItem(
-                                            text = { Text("Trabajos en la nube") },
-                                            onClick = {
-                                                menu = false
-                                                nav.navigate("remote-works") { launchSingleTop = true }
-                                            }
-                                        )
+                                        if (canOpenCloudWorks) {
+                                            DropdownMenuItem(
+                                                text = { Text("Trabajos en la nube") },
+                                                onClick = {
+                                                    menu = false
+                                                    nav.navigate("remote-works") { launchSingleTop = true }
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                                 if (route != "profile") {
                                     TextButton(onClick = vm::toggleText, enabled = !s.busy) {
                                         Text(if (s.largeText) "A−" else "A+")
                                     }
-                                    TextButton(onClick = vm::logout, enabled = !s.busy) { Text("Salir") }
+                                    TextButton(onClick = logout, enabled = !s.busy) { Text("Salir") }
                                 }
                             }
                         )
@@ -150,6 +156,7 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                             tabs.forEach { tab ->
                                 NavigationBarItem(
                                     selected = route == tab.route,
+                                    enabled = !s.busy,
                                     onClick = {
                                         val target = if (tab.route == "course" && s.selectedCourse.isBlank()) "home" else tab.route
                                         nav.navigate(target) {
@@ -170,7 +177,11 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                 Column(Modifier.fillMaxSize().padding(padding)) {
                     if (s.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (user == null) {
-                        LoginScreen(s, vm::login, vm::toggleText)
+                        LoginScreen(
+                            s,
+                            onLogin = vm::login,
+                            onToggleText = vm::toggleText
+                        )
                     } else {
                         NavHost(
                             nav,
@@ -201,7 +212,7 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                         { vm.selectStudent(it); nav.navigate("student") },
                                         { vm.selectLesson(it); nav.navigate("editor") },
                                         { vm.newLesson(); nav.navigate("editor") },
-                                        { vm.loadAudit(); nav.navigate("audit") },
+                                        { nav.navigate("audit") },
                                         { vm.selectCourse(it); nav.navigate("course") }
                                     )
                                 }
@@ -211,11 +222,16 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                     s,
                                     { vm.selectStudent(it); nav.navigate("student") },
                                     { vm.selectWork(it); nav.navigate("work") },
-                                    { vm.newWork(); nav.navigate("work/new") }
+                                    { vm.newWork(); nav.navigate("work/new") },
+                                    onRemote = { nav.navigate("remote-works") }
                                 )
                             }
                             composable("works") {
-                                if (user.role == Role.ESTUDIANTE) WorkListScreen(s) { vm.selectWork(it); nav.navigate("work") }
+                                if (user.role == Role.ESTUDIANTE) WorkListScreen(
+                                    s,
+                                    onWork = { vm.selectWork(it); nav.navigate("work") },
+                                    onRemote = { nav.navigate("remote-works") }
+                                )
                             }
                             composable("work/new") {
                                 if (user.role == Role.DOCENTE) WorkEditor(s, vm) {
@@ -229,7 +245,7 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                             }
                             composable("work/review") { if (user.role == Role.DOCENTE) WorkReviewScreen(s, vm) }
                             composable("profile") {
-                                AccountProfileScreen(s, vm::toggleText, vm::logout, { nav.popBackStack("home", inclusive = false) })
+                                AccountProfileScreen(s, vm::toggleText, logout, { nav.popBackStack("home", inclusive = false) })
                             }
                             composable("subject") {
                                 if (user.role == Role.ESTUDIANTE) {
@@ -262,16 +278,36 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                     { nav.navigate("photo") }
                                 )
                             }
-                            composable("report") { if (user.role == Role.DOCENTE) ReportScreen(s, vm, vm::exportReport) }
+                            composable("report") { if (user.role == Role.DOCENTE) ReportScreen(s, vm) }
                             composable("editor") { if (user.role == Role.UTP) LessonEditor(s, vm) }
                             composable("audit") {
-                                if (user.role == Role.UTP) Page("Historial UTP", "Últimos 100 cambios locales") {
-                                    s.audit.forEach { Text("${it.date} · ${it.actor}\n${it.action}") }
+                                if (user.role == Role.UTP) {
+                                    LaunchedEffect(user.id) { vm.loadAudit() }
+                                    Page("Historial UTP", "Últimos 100 cambios locales") {
+                                        if (!s.busy && s.audit.isEmpty()) Notice("Todavía no hay cambios registrados.")
+                                        s.audit.forEach { Text("${it.date} · ${it.actor}\n${it.action}") }
+                                    }
                                 }
                             }
                             composable("photo") { if (user.role == Role.DOCENTE) PhotoScreen(s, vm, mpaz) }
                             composable("resources") { ExternalPostsScreen(m, mpaz::onEvent) }
-                            composable("remote-works") { RemoteWorksScreen(m, mpaz::onEvent) }
+                            composable("remote-works") {
+                                if (canOpenCloudWorks) RemoteWorksScreen(
+                                    m, user, s.selectedCourse, mpaz::onEvent,
+                                    onOpen = { nav.navigate("remote-works/$it") }
+                                )
+                            }
+                            composable(
+                                "remote-works/{workId}",
+                                arguments = listOf(navArgument("workId") { type = NavType.LongType })
+                            ) { backStackEntry ->
+                                if (canOpenCloudWorks) {
+                                    val workId = backStackEntry.arguments?.getLong("workId")
+                                    val work = m.remoteWorks.firstOrNull { it.id == workId }
+                                    if (work != null) RemoteWorkDetailScreen(work, m, user, s.students, mpaz::onEvent)
+                                    else Page("Trabajo en la nube") { Notice("El trabajo ya no está disponible.", true) }
+                                }
+                            }
                         }
                     }
                 }

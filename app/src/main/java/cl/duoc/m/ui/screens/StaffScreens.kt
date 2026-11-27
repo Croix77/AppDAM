@@ -12,8 +12,6 @@ import cl.duoc.m.viewmodel.*
 import java.time.LocalDate
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.launch
 
 @Composable
 fun StaffHome(s: SchoolUiState,onStudent: (Long)->Unit,onEdit: (Long)->Unit,onNew: ()->Unit,onAudit: ()->Unit,onCourse: (String)->Unit={}) {
@@ -73,21 +71,11 @@ fun StudentManagement(s: SchoolUiState,vm: SchoolViewModel,onReport: (Long,Long)
 }
 
 @Composable
-fun ReportScreen(s: SchoolUiState,vm: SchoolViewModel,onExport: ()->Unit) {
+fun ReportScreen(s: SchoolUiState,vm: SchoolViewModel) {
     val r=s.report ?: return
-    val context=LocalContext.current
-    val scope=rememberCoroutineScope()
-    var export by rememberSaveable {mutableStateOf("")}
     val saveFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if(uri!=null) scope.launch {
-            try {
-                requireNotNull(context.contentResolver.openOutputStream(uri)).bufferedWriter(Charsets.UTF_8).use {it.write(export)}
-                vm.showMessage("Informe descargado")
-            } catch (_: Exception) {vm.showMessage("No pudimos guardar el informe. Elige otra ubicación.")}
-            finally {export=""}
-        } else {export="";vm.showMessage("Descarga cancelada")}
+        vm.exportReport(uri)
     }
-    LaunchedEffect(s.exportedText) {s.exportedText?.let {export=it;vm.clearExport();saveFile.launch("informe_${r.student.id}_${r.lesson.id}.txt")}}
     var note by rememberSaveable(r.student.id,r.lesson.id,r.note) {mutableStateOf(r.note)}
     var validated by rememberSaveable(r.student.id,r.lesson.id,r.validated) {mutableStateOf(r.validated)}
     var submitted by rememberSaveable {mutableStateOf(false)}
@@ -107,7 +95,9 @@ fun ReportScreen(s: SchoolUiState,vm: SchoolViewModel,onExport: ()->Unit) {
             Action("Guardar observación",!s.busy) { submitted=true;if(vm.noteErrors(note)==null) vm.saveNote(note,validated) }
             Text("Estado guardado: ${if(r.validated) "validado" else "pendiente de validación"}")
         }
-        Action("Descargar informe de texto",!s.busy,onExport)
+        Action("Descargar informe de texto", !s.busy) {
+            saveFile.launch("informe_${r.student.id}_${r.lesson.id}.txt")
+        }
     }
 }
 
@@ -126,14 +116,7 @@ fun LessonEditor(s: SchoolUiState,vm: SchoolViewModel) {
     Page(if(lesson==null) "Nueva unidad" else "Gestionar unidad","Segundo Básico") {
         if(lesson!=null) {
             Notice("Estado: ${lesson.status.name.replace('_',' ')}")
-            val targets=when(lesson.status) {
-                UnitStatus.BORRADOR -> listOf(UnitStatus.EN_REVISION)
-                UnitStatus.EN_REVISION -> listOf(UnitStatus.AUTORIZADO,UnitStatus.BORRADOR)
-                UnitStatus.AUTORIZADO -> listOf(UnitStatus.PUBLICADO,UnitStatus.BORRADOR)
-                UnitStatus.PUBLICADO -> listOf(UnitStatus.DESHABILITADO)
-                UnitStatus.DESHABILITADO -> listOf(UnitStatus.PUBLICADO,UnitStatus.BORRADOR)
-            }
-            targets.forEach { target -> OutlinedButton(onClick={vm.setStatus(lesson.id,target)},enabled=!s.busy) {Text("Pasar a ${target.name.lowercase().replace('_',' ')}")} }
+            s.unitStatusTargets.forEach { target -> OutlinedButton(onClick={vm.setStatus(lesson.id,target)},enabled=!s.busy) {Text("Pasar a ${target.name.lowercase().replace('_',' ')}")} }
         }
         if(editable) Panel("Contenido") {
             Text("Asignatura")

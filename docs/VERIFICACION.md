@@ -1,11 +1,30 @@
 # Verificación del MVP
 
-## EV4 (27 de noviembre de 2026)
+## Organización MVVM y reglas de entrega (versión 1.2)
+
+- Ambos ViewModels, eventos y estado quedaron en `viewmodel`. El login local inicia la sesión compartida y el cierre cancela las operaciones remotas de la cuenta.
+- Las reglas compartidas cubren el día de vencimiento, un plazo expirado, una entrega previa y las transiciones válidas de UTP. En la nube, el servidor expone la disponibilidad y vuelve a aplicarla al guardar.
+- `assembleDebug` y `lintDebug` correctos. **81 pruebas JVM** y **9 del backend** pasaron. JaCoCo sobre `model`, `repository`, `viewmodel` y `data/remote`: **92,39% de líneas (1227/1328)** y **66,64% de ramas (747/1121)**. El informe está en [reporte HTML](evidencias/cobertura/reporte-html.zip) y [XML](evidencias/cobertura/jacocoTestReport.xml).
+- Pasaron **20 pruebas instrumentadas** en el emulador aislado, incluido el recorrido completo con Spring Boot: crear, editar, entregar y publicar la evaluación. Se verificaron también el cambio de estado de UTP y el flujo de trabajos locales.
+- `assembleRelease -PmpazDemoRelease=true` produjo el [APK 1.2 de demostración](../app/release/app-ev4-demo-release.apk). `apksigner` confirmó la firma v2. [Resultado del verificador](evidencias/firma/ev4-demo.txt).
+
+## Verificación anterior de EV4 (versión 1.1)
+
+- Android debug y APK de pruebas compilados. `testDebugUnitTest` ejecutó **78 pruebas**, sin fallos. `lintDebug` terminó correctamente.
+- JaCoCo registró **92,04% de líneas (1157/1257)** y **66,73% de ramas (682/1022)**.
+- Maven ejecutó **9 pruebas** y produjo el JAR del microservicio. Se verificó el inicio con H2 persistente y `GET /api/health` con respuesta `UP`. Las pruebas verifican alcance por curso y rol, privacidad de correcciones provisionales, publicación y preservación de entregas ante un borrado rechazado.
+- En el emulador aislado pasaron **19 pruebas de interfaz y recursos**, y **1 recorrido de nube** en una ejecución separada tras ajustar las esperas del test. El docente creó un trabajo y editó su etiqueta. Un alumno del otro curso no lo vio. El alumno del curso lo entregó y pudo leer la nota 6,5 y el comentario después de que el docente los publicara. El recorrido usa el servidor Spring Boot real con una base H2 desechable.
+- `assembleRelease -PmpazDemoRelease=true` produjo la versión 1.1 de demostración (`cl.duoc.m.ev4demo`). `apksigner` verificó la firma v2.
+- Quedan por acreditar con el equipo el tablero de Trello, la entrega en AVA y el comportamiento en un teléfono físico. La actualización del APK de la entrega anterior necesita la llave original.
+
+Para repetir el recorrido, ejecutar el JAR con `--server.port=18089 --spring.datasource.url=jdbc:h2:mem:ev4ui` y usar `connectedDebugAndroidTest -PmpazIsolatedTests=true -PmpazBaseUrl=http://10.0.2.2:18089/ -Pandroid.testInstrumentationRunnerArguments.mpazCloud=true`. El test comprueba el identificador aislado y la URL de prueba antes de guardar datos.
+
+## Resultados históricos de EV4 antes de la corrección (27 de noviembre de 2026)
 
 - `assembleRelease` y `signingReport`: correctos. La variante release usa el keystore local `app/release/mpaz-demo-release.jks` (no versionado), alias `mpaz-demo`, certificado SHA-256 `00:C9:62:0E:3F:38:24:BC:F0:6C:A4:34:B4:D7:18:B9:B6:15:A7:E3:6C:54:B2:9B:DC:93:8D:02:CF:EA:A9:24`, válido hasta el 14 de abril de 2054.
 - `apksigner verify --verbose --print-certs app/release/app-release.apk`: `Verifies`, esquema v2. SHA-256 del APK: `E3EBC8DC60F1D866F1714B65FFCE5304007D99C98EA012EE3274485B4E2C23CC`.
 - `testDebugUnitTest`: 59 pruebas correctas, 0 fallos. Incluye `MpazViewModelTest`, `PermissionFlowTest`, `NavigationBarTest`, `ApiScreenTest`, `RemoteWorkRepositoryTest` con MockWebServer, `SyncRepositoryTest`, `RemoteWorkRulesTest`, `RemoteWorkCacheTest` con Robolectric, `ExternalApiRepositoryTest`, `RetrofitInstanceTest` y `MpazViewModelFactoryTest`.
-- `jacocoTestReport` para el núcleo EV4 (`data/remote`, `mvvm`, `MpazDomainRules`, `RemoteWorkRules` y repositorios de trabajo remoto/sync/API externa): línea 96,11% (395/411), rama 85,23% (127/149), instrucción 91,11% (3156/3464). El alcance se declara en `app/build.gradle.kts`; el reporte se copió a `docs/evidencias/cobertura/`.
+- JaCoCo en el commit `d764701`, con el filtro anterior para el núcleo EV4: línea 96,11% (395/411), rama 85,23% (127/149), instrucción 91,11% (3156/3464).
 - `connectedDebugAndroidTest -PmpazIsolatedTests=true`: 30 pruebas correctas en emulador `Medium_Phone_API_37.0`, paquete aislado `cl.duoc.m.validation`. No se modificaron los datos de la instalación habitual.
 - `mvn test` en `backend/mpaz-service`: 5 pruebas correctas, 0 fallos (`WorkControllerTest` 3, `SubmissionControllerTest` 1 y `PhotoControllerTest` 1); `BUILD SUCCESS`.
 - `mvn package` + ejecución real del jar + `curl http://localhost:8080/api/health`: respuesta `{"status":"UP","service":"mpaz-service",...}`.

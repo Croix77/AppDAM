@@ -1,9 +1,8 @@
-package cl.duoc.m.mvvm
+package cl.duoc.m.viewmodel
 
 import cl.duoc.m.data.remote.dto.ExternalPostDto
-import cl.duoc.m.mvvm.event.MpazEvent
-import cl.duoc.m.mvvm.viewmodel.MpazViewModel
 import cl.duoc.m.repository.ExternalApiRepository
+import cl.duoc.m.repository.SchoolSession
 import cl.duoc.m.repository.SyncRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -37,7 +36,7 @@ class ApiScreenTest {
     fun loadsPostsForExternalScreen() = runTest {
         val external = mockk<ExternalApiRepository>()
         coEvery { external.posts() } returns listOf(ExternalPostDto(1, 1, "Título", "Cuerpo"))
-        val vm = MpazViewModel(mockk<SyncRepository>(relaxed = true), external)
+        val vm = MpazViewModel({ _, _ -> mockk<SyncRepository>(relaxed = true) }, external, SchoolSession())
 
         vm.onEvent(MpazEvent.LoadExternalPosts)
 
@@ -49,7 +48,7 @@ class ApiScreenTest {
     fun reportsErrorForExternalScreen() = runTest {
         val external = mockk<ExternalApiRepository>()
         coEvery { external.posts() } throws IOException("Sin conexión")
-        val vm = MpazViewModel(mockk<SyncRepository>(relaxed = true), external)
+        val vm = MpazViewModel({ _, _ -> mockk<SyncRepository>(relaxed = true) }, external, SchoolSession())
 
         vm.onEvent(MpazEvent.LoadExternalPosts)
 
@@ -60,7 +59,7 @@ class ApiScreenTest {
     fun loadsPostDetailById() = runTest {
         val external = mockk<ExternalApiRepository>()
         coEvery { external.post(7) } returns ExternalPostDto(1, 7, "Detalle", "Contenido")
-        val vm = MpazViewModel(mockk<SyncRepository>(relaxed = true), external)
+        val vm = MpazViewModel({ _, _ -> mockk<SyncRepository>(relaxed = true) }, external, SchoolSession())
 
         vm.onEvent(MpazEvent.LoadExternalPost(7))
 
@@ -72,10 +71,11 @@ class ApiScreenTest {
     fun reportsDefaultErrorForPostDetail() = runTest {
         val external = mockk<ExternalApiRepository>()
         coEvery { external.post(9) } throws IOException()
-        val vm = MpazViewModel(mockk<SyncRepository>(relaxed = true), external)
+        val vm = MpazViewModel({ _, _ -> mockk<SyncRepository>(relaxed = true) }, external, SchoolSession())
 
         vm.onEvent(MpazEvent.LoadExternalPost(9))
 
-        vm.state.value.externalError shouldBe "No pudimos cargar el detalle de la API externa"
+        vm.state.value.externalError shouldBe null
+        vm.state.value.externalDetailError shouldBe "No pudimos cargar el detalle de la API externa"
     }
 }

@@ -4,13 +4,15 @@ import com.google.gson.annotations.SerializedName
 
 data class RemoteWorkDto(
     @SerializedName("id") val id: Long? = null,
-    @SerializedName("teacherId") val teacherId: Long = 1,
+    @SerializedName("teacherId") val teacherId: Long,
     @SerializedName("course") val course: String,
     @SerializedName("subject") val subject: String,
     @SerializedName("title") val title: String,
     @SerializedName("instructions") val instructions: String,
     @SerializedName("dueDate") val dueDate: String,
-    @SerializedName("etiqueta") val etiqueta: String = ""
+    @SerializedName("etiqueta") val etiqueta: String = "",
+    @SerializedName("canSubmit") val canSubmit: Boolean = false,
+    @SerializedName("submissionBlockReason") val submissionBlockReason: String? = null
 )
 
 data class SubmissionDto(

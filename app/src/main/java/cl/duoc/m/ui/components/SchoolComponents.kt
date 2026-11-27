@@ -26,8 +26,8 @@ fun Page(title: String, subtitle: String = "", content: @Composable ColumnScope.
     }
 }
 @Composable
-fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
+fun Panel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text(title,style=MaterialTheme.typography.titleLarge)
             content()
@@ -39,8 +39,8 @@ fun Action(text: String,enabled: Boolean=true,onClick: () -> Unit) {
     Button(onClick,Modifier.fillMaxWidth().heightIn(min=52.dp),enabled=enabled,contentPadding=PaddingValues(12.dp)) { Text(text,fontSize=16.sp) }
 }
 @Composable
-fun Field(label: String,value: String,onChange: (String)->Unit,error: String?=null,singleLine: Boolean=true,leadingIcon: ImageVector?=null) {
-    OutlinedTextField(value,onChange,Modifier.fillMaxWidth(),label={Text(label)},singleLine=singleLine,isError=error!=null,
+fun Field(label: String,value: String,onChange: (String)->Unit,error: String?=null,singleLine: Boolean=true,leadingIcon: ImageVector?=null,enabled: Boolean=true) {
+    OutlinedTextField(value,onChange,Modifier.fillMaxWidth(),label={Text(label)},singleLine=singleLine,isError=error!=null,enabled=enabled,
         leadingIcon=leadingIcon?.let {{Icon(it,contentDescription=null,tint=MaterialTheme.colorScheme.primary)}},
         supportingText=if(error!=null) ({Text(error)}) else null,
         trailingIcon=if(error!=null) ({Icon(Icons.Filled.Warning,contentDescription="Campo con error",tint=MaterialTheme.colorScheme.error)}) else null)

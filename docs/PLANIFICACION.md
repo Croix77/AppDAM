@@ -7,7 +7,7 @@ Integrantes:
 - NQDESTROYER
 - Croix77
 
-Tablero creado: [MPAZ PRO 2.º - Equipo 5](https://trello.com/invite/b/6ae90a63404d0afa0cd31554/ATTI360830b7568f314d8657f806489c8ab756B22D6F/mpaz-pro-2-equipo-5-%F0%9F%93%B1). El enlace es de invitación.
+Tablero del equipo: MPAZ PRO 2.º - Equipo 5. El equipo comparte el acceso con el docente por el canal de la asignatura.
 
 ## Cómo mantener el Trello
 
@@ -15,7 +15,7 @@ Tablero creado: [MPAZ PRO 2.º - Equipo 5](https://trello.com/invite/b/6ae90a634
 2. Crear cuatro listas: `Por hacer`, `En progreso`, `En revisión` y `Hecho`.
 3. Importar `docs/trello_import.csv`; sus tarjetas incluyen hashes y autoría Git verificable.
 4. Agregar a los dos integrantes como miembros del tablero.
-5. Mantener el enlace del tablero en el README y en la entrega; usa el enlace de invitación solo con las personas que deban unirse.
+5. Compartir el enlace de acceso con el docente por el canal de la asignatura.
 6. Mover las tarjetas a medida que avanza el trabajo. En cada una dejar un comentario con lo que se hizo y el enlace al commit.
 7. No cambiar fechas ni participación para que el tablero se vea más completo. Es mejor que el historial sea real aunque empiece hoy.
 
