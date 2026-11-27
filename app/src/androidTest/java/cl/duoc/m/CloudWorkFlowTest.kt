@@ -104,9 +104,13 @@ class CloudWorkFlowTest {
     }
 
     private fun openCloud() {
-        click("Más", scroll = false)
-        waitText("Trabajos en la nube")
-        click("Trabajos en la nube", scroll = false)
+        if (compose.onAllNodesWithText("Mis cursos").fetchSemanticsNodes().isNotEmpty()) {
+            click("2.º Básico A")
+            click("Trabajos", scroll = false)
+        } else {
+            click("Trabajos", scroll = false)
+        }
+        click("Abrir trabajos en la nube")
     }
 
     private fun fill(label: String, value: String) {

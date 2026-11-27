@@ -3,7 +3,6 @@ package cl.duoc.m.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -93,7 +92,6 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
             Scaffold(
                 topBar = {
                     if (user != null) {
-                        var menu by remember { mutableStateOf(false) }
                         TopAppBar(
                             title = {
                                 Text(
@@ -119,27 +117,6 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                 }
                             },
                             actions = {
-                                Box {
-                                    TextButton(onClick = { menu = true }, enabled = !s.busy) { Text("Más") }
-                                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                        DropdownMenuItem(
-                                            text = { Text("Recursos externos") },
-                                            onClick = {
-                                                menu = false
-                                                nav.navigate("resources") { launchSingleTop = true }
-                                            }
-                                        )
-                                        if (canOpenCloudWorks) {
-                                            DropdownMenuItem(
-                                                text = { Text("Trabajos en la nube") },
-                                                onClick = {
-                                                    menu = false
-                                                    nav.navigate("remote-works") { launchSingleTop = true }
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
                                 if (route != "profile") {
                                     TextButton(onClick = vm::toggleText, enabled = !s.busy) {
                                         Text(if (s.largeText) "A−" else "A+")
@@ -202,7 +179,6 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                         { vm.selectSubject(it); nav.navigate("subject") },
                                         s.lessonProgress,
                                         s.busy,
-                                        { nav.navigate("profile") },
                                         s.largeText,
                                         { nav.navigate("works") }
                                     )
@@ -290,7 +266,6 @@ fun SchoolApp(columns: Int, vm: SchoolViewModel = viewModel()) {
                                 }
                             }
                             composable("photo") { if (user.role == Role.DOCENTE) PhotoScreen(s, vm, mpaz) }
-                            composable("resources") { ExternalPostsScreen(m, mpaz::onEvent) }
                             composable("remote-works") {
                                 if (canOpenCloudWorks) RemoteWorksScreen(
                                     m, user, s.selectedCourse, mpaz::onEvent,

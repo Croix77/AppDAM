@@ -31,7 +31,7 @@ class SchoolFlowTest {
         compose.waitUntil(10000) {compose.onAllNodesWithText("Usuario o clave incorrectos").fetchSemanticsNodes().isNotEmpty()}
         login("luna","Aprendo123")
         compose.waitUntil(15000) {compose.onAllNodesWithText("¿Qué exploramos?").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithContentDescription("Abrir mi perfil").performClick()
+        compose.onNodeWithText("Perfil").performClick()
         compose.onNodeWithText("EST-004").assertExists()
     }
     @Test fun allSeedUnitsOpenAndTheLessonSurvivesActivityRecreation() {
@@ -197,7 +197,9 @@ class SchoolFlowTest {
     @Test fun newHomeKeepsReadingSettingsAndLogoutAccessible() {
         login("estudiante","Aprendo123")
         compose.waitUntil(15000) {compose.onAllNodesWithText("¿Qué exploramos?").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithContentDescription("Abrir mi perfil").performClick()
+        compose.onNodeWithText("Estudiante Sol").assertExists()
+        compose.onNodeWithContentDescription("Abrir mi perfil").assertDoesNotExist()
+        compose.onNodeWithText("Perfil").performClick()
         compose.onNodeWithText("Mi perfil").assertExists()
         compose.onNodeWithText("EST-003").assertExists()
         compose.onNodeWithText("2.º Básico A").assertExists()

@@ -2,7 +2,6 @@ package cl.duoc.m.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,21 +18,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.duoc.m.R
 import cl.duoc.m.model.*
 import cl.duoc.m.ui.components.*
-import cl.duoc.m.ui.screens.Avatar
 
 @Composable
 fun HomeScreen(
     user: User, lessons: List<Lesson>, columns: Int,
     onLesson: (Long)->Unit, onSubject: (String)->Unit,
     progress: Map<Long,Int> = emptyMap(), busy: Boolean = false,
-    onProfile: ()->Unit={}, largeText: Boolean=false, onWorks: ()->Unit={}
+    largeText: Boolean=false, onWorks: ()->Unit={}
 ) {
     val context=LocalContext.current
     val next=lessons.firstOrNull {(progress[it.id] ?: 0) in 1..99}
@@ -45,12 +41,7 @@ fun HomeScreen(
         Column(Modifier.widthIn(max=1000.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 BrandLockup(Modifier.weight(1f))
-                Column(Modifier.semantics {contentDescription="Abrir mi perfil"}.clickable(enabled=!busy,onClick=onProfile).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                    Surface(shape=CircleShape,color=Color(0xFFE6E0EF)) {
-                        Avatar(user.photo,user.name,size=44.dp)
-                    }
-                    Text("Mi perfil",fontSize=11.sp,color=ink)
-                }
+                Text(user.name,modifier=Modifier.widthIn(max=140.dp),fontSize=14.sp,fontWeight=FontWeight.Medium,color=ink,maxLines=2)
             }
             Text("Hola, ${user.name.removePrefix("Estudiante ")}",fontSize=24.sp,lineHeight=30.sp,fontWeight=FontWeight.Bold,color=ink)
 
