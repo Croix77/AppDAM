@@ -17,3 +17,8 @@ local.properties
 *.jks
 *.keystore
 *.p12
+app/release/signing.demo.properties
+docs/evidencias/firma/app-release.apk
+!app/release/app-release.apk
+backend/**/target/
+backend/**/data/
