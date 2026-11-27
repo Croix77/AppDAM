@@ -19,4 +19,4 @@
 "Validar OA y contenidos con el docente","Por hacer","Pendiente según docs/REQUISITOS.md. Registrar el resultado real de la revisión; no asignar autoría hasta confirmar participación."
 "Prueba en teléfono físico","Por hacer","Pendiente según docs/VERIFICACION.md. Probar cámara, galería, audio y descarga del informe; registrar modelo y resultados."
 "Agregar miembros y registrar actividad real en Trello","Por hacer","El tablero ya existe. Agregar a los integrantes y registrar comentarios/enlaces de commit solo para trabajo que cada uno confirme haber realizado. No inventar fechas ni participaciones."
-"APK release firmado","Hecho","APK generado y verificado localmente con firma v2. Artefacto en app/build/outputs/apk/release/app-release.apk; clave fuera del repositorio. Falta instalarlo y probarlo en un teléfono físico."
+"APK release firmado","Hecho","APK generado y verificado localmente con firma v2. Artefacto en app/release/app-release.apk, SHA-256 E3EBC8DC60F1D866F1714B65FFCE5304007D99C98EA012EE3274485B4E2C23CC; clave demo en app/release/mpaz-demo-release.jks. Falta instalarlo y probarlo en un teléfono físico."

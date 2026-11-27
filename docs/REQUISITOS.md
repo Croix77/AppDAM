@@ -24,8 +24,8 @@
 - Audio general de instrucciones; no narración de cada explicación ni lector de pantalla propio.
 - Prácticas de selección, respuesta numérica y orden de pasos; las pruebas finales se mantienen con selección de alternativas. UTP puede agregar nuevas preguntas de selección. Las otras modalidades vienen en las unidades preparadas. La edición no borra preguntas con respuestas históricas.
 - Imágenes de apoyo: identidad Explora, ilustración propia de libro/planta y avatar administrado. No hay gestor multimedia UTP de audios/imágenes arbitrarias.
-- Una cuenta UTP y una docente de prueba; tres estudiantes ficticios de dos cursos. Sin altas institucionales ni sincronización remota. Backend REST no implementado por quedar fuera de las guías y del alcance local acordado.
+- Una cuenta UTP y una docente de prueba; tres estudiantes ficticios de dos cursos. Sin altas institucionales. El MVP local no sincronizaba; EV4 añade backend REST demostrativo y sincronización de trabajos con caché SQLite, sin autenticación de producción.
 - El informe es descriptivo y el docente interpreta los datos.
-- La prueba física, la validación de OA y la confirmación de integrantes en Trello requieren participación del equipo. El APK release ya se generó firmado con una clave fuera del repositorio; falta probarlo en un teléfono físico.
+- La prueba física, la validación de OA y la confirmación de integrantes en Trello requieren participación del equipo. El APK release ya se generó firmado con la clave demo incluida para fines académicos; una publicación real requiere una clave privada fuera del repositorio y falta probar el APK en un teléfono físico.
 
 La evaluación exige dos recursos nativos aunque el caso no requiera cámara. Se eligió su uso opcional administrado por el docente para seguir la guía 13; confirmar con el docente que esta adaptación del caso sea aceptada.

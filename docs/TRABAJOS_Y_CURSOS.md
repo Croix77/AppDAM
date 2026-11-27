@@ -42,4 +42,4 @@ Estos detalles de SQLite, migración y permisos son complementos explicados aqu�
 
 ## Límites
 
-Las entregas son texto: no se adjuntan PDF, imágenes ni otros archivos. Todo funciona en una misma instalación, alternando cuentas. SQLite no sincroniza teléfonos ni envía notificaciones. La nota la decide el docente; no hay calificación automática de los trabajos. UTP mantiene su gestión de unidades y no accede a correcciones privadas de trabajos.
+Las entregas son texto: no se adjuntan PDF, imágenes ni otros archivos. El MVP local funciona en una misma instalación, alternando cuentas; su SQLite no sincroniza teléfonos ni envía notificaciones. EV4 añade una caché SQLite para los trabajos del microservicio, pero no sustituye la autenticación ni sincroniza el resto del MVP. La nota la decide el docente; no hay calificación automática de los trabajos. UTP mantiene su gestión de unidades y no accede a correcciones privadas de trabajos.

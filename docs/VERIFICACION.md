@@ -1,5 +1,21 @@
 # Verificación del MVP
 
+## EV4 (27 de noviembre de 2026)
+
+- `assembleRelease` y `signingReport`: correctos. La variante release usa el keystore local `app/release/mpaz-demo-release.jks` (no versionado), alias `mpaz-demo`, certificado SHA-256 `00:C9:62:0E:3F:38:24:BC:F0:6C:A4:34:B4:D7:18:B9:B6:15:A7:E3:6C:54:B2:9B:DC:93:8D:02:CF:EA:A9:24`, válido hasta el 14 de abril de 2054.
+- `apksigner verify --verbose --print-certs app/release/app-release.apk`: `Verifies`, esquema v2. SHA-256 del APK: `E3EBC8DC60F1D866F1714B65FFCE5304007D99C98EA012EE3274485B4E2C23CC`.
+- `testDebugUnitTest`: 59 pruebas correctas, 0 fallos. Incluye `MpazViewModelTest`, `PermissionFlowTest`, `NavigationBarTest`, `ApiScreenTest`, `RemoteWorkRepositoryTest` con MockWebServer, `SyncRepositoryTest`, `RemoteWorkRulesTest`, `RemoteWorkCacheTest` con Robolectric, `ExternalApiRepositoryTest`, `RetrofitInstanceTest` y `MpazViewModelFactoryTest`.
+- `jacocoTestReport` para el núcleo EV4 (`data/remote`, `mvvm`, `MpazDomainRules`, `RemoteWorkRules` y repositorios de trabajo remoto/sync/API externa): línea 96,11% (395/411), rama 85,23% (127/149), instrucción 91,11% (3156/3464). El alcance se declara en `app/build.gradle.kts`; el reporte se copió a `docs/evidencias/cobertura/`.
+- `connectedDebugAndroidTest -PmpazIsolatedTests=true`: 30 pruebas correctas en emulador `Medium_Phone_API_37.0`, paquete aislado `cl.duoc.m.validation`. No se modificaron los datos de la instalación habitual.
+- `mvn test` en `backend/mpaz-service`: 5 pruebas correctas, 0 fallos (`WorkControllerTest` 3, `SubmissionControllerTest` 1 y `PhotoControllerTest` 1); `BUILD SUCCESS`.
+- `mvn package` + ejecución real del jar + `curl http://localhost:8080/api/health`: respuesta `{"status":"UP","service":"mpaz-service",...}`.
+- `lintDebug`, `assembleDebug` y `assembleRelease`: correctos, sin errores bloqueantes.
+- El primer intento de instrumentación sin `-PmpazIsolatedTests=true` falló en 2 pruebas de `WorkFlowTest` por la protección deliberada de datos; se repitió con el paquete aislado y pasó. Además, 2 recorridos buscaban el texto antiguo “Mi perfil” y se actualizaron a la pestaña inferior “Perfil”; un caso de validación se volvió a ejecutar y pasó con el estado limpio del paquete aislado.
+- `RemoteWorkCache.saveAll` reemplaza la caché completa para reflejar altas y bajas del microservicio; `RemoteWorkRepository.update` y el botón “Editar etiqueta” de la pantalla remota demuestran el `PUT` desde la UI.
+- `PhotoScreen` pide permisos con eventos de `MpazViewModel`, ofrece “Reintentar permiso” y sube la imagen al microservicio por Retrofit multipart a `/api/photos`.
+- Evidencias copiadas en `docs/evidencias/cobertura/`, `docs/evidencias/firma/` y `docs/evidencias/trello/`.
+- Pendiente: instalar el APK firmado en teléfono físico, completar Trello/AVA y publicar manualmente; no se hicieron push ni publicaciones.
+
 ## Validación ampliada más reciente
 
 El 2 de noviembre de 2026 se aprobaron 24 pruebas de emulador en tamaño compacto y 11 recorridos de interfaz en tamaño expandido simulado. Se volvieron a ejecutar y aprobaron cinco pruebas unitarias; compilación debug, release y lint correctos. Esa validación documenta el APK release sin firmar de aquella corrida; la firma del APK de entrega se generó después y se documenta en [Firma del APK release](FIRMA_APK.md). Los recorridos, incidencias de las ejecuciones iniciales y límites están detallados en [Validación ampliada](VALIDACION_2026-11-02.md). Las comprobaciones históricas siguientes no sustituyen esos límites.
@@ -30,7 +46,7 @@ Las primeras ampliaciones de la prueba de UI fallaron por buscar el texto exacto
 - Validación pedagógica de objetivos y materiales, aceptación de cámara/galería como adaptación del caso, integrantes/número de equipo y evidencias reales de Trello.
 - Instalar y probar el APK release firmado en un teléfono físico.
 
-La aplicación no implementa sincronización remota ni backend. Las pruebas no certifican seguridad de producción ni equivalencia completa con el sistema institucional descrito como evolución del caso.
+Antes de EV4 la aplicación no implementaba sincronización remota ni backend; la sección EV4 documenta el microservicio y la caché añadidos. Las pruebas no certifican seguridad de producción ni equivalencia completa con el sistema institucional descrito como evolución del caso.
 
 ## Ampliación de actividades por asignatura
 
