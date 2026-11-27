@@ -32,7 +32,10 @@ object MediaFiles {
         return BitmapFactory.decodeFile(path,BitmapFactory.Options().apply {inSampleSize=sample})
     }
     fun save(context: Context,studentId: Long,candidate: String): String {
-        val bitmap=decode(candidate) ?: error("Toma o selecciona una imagen antes de guardar")
+        val cacheRoot=context.cacheDir.canonicalFile
+        val candidateFile=File(candidate).canonicalFile
+        require(candidateFile.path.startsWith(cacheRoot.path+File.separator)) { "La imagen temporal debe estar dentro de la caché" }
+        val bitmap=decode(candidateFile.path) ?: error("Toma o selecciona una imagen antes de guardar")
         val dir=File(context.filesDir,"avatars").apply {mkdirs()}
         val target=File(dir,"student_${studentId}_${System.currentTimeMillis()}.jpg")
         target.outputStream().use {bitmap.compress(Bitmap.CompressFormat.JPEG,88,it)}
