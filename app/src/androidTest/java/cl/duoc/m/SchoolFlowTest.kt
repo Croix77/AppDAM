@@ -168,7 +168,7 @@ class SchoolFlowTest {
         compose.onNodeWithText("Volver").performClick()
         compose.onNodeWithText("Volver").performClick()
         compose.onNodeWithText("Volver").performClick()
-        compose.onNodeWithText("Mi perfil").performClick()
+        compose.onNodeWithText("Perfil").performClick()
         compose.onNodeWithText("Docente de prueba").assertExists()
         compose.onNodeWithText("Cursos a cargo").assertExists()
         compose.onNodeWithText("Estudiante Luna").assertDoesNotExist()
@@ -211,7 +211,7 @@ class SchoolFlowTest {
     @Test fun utpCanOpenItsOwnAccountProfile() {
         login("utp","Utp12345")
         compose.waitUntil(15000) {compose.onAllNodesWithText("Gestión pedagógica").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithText("Mi perfil").performClick()
+        compose.onNodeWithText("Perfil").performClick()
         compose.onNodeWithText("Coordinación UTP").assertExists()
         compose.onNodeWithText("CTA-001").assertExists()
         compose.onNodeWithText("Área de trabajo").assertExists()
