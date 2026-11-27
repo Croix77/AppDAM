@@ -1,5 +1,5 @@
 package: name='cl.duoc.m.ev4demo' versionCode='3' versionName='1.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-SHA-256 del APK: B0134CDFDE68AADE45CF2EBA8AF7EDBDB043AFD1EF9B6C673234E712BE0C5F01
+SHA-256 del APK: 2176C45DE5C3B055B6903CE578D379B103A12A270C6B84B9BA2BCDE61ED4073D
 JKS demo local: mpaz-ev4-demostracion.jks
 Salida de apksigner verify --verbose --print-certs:
 Verifies

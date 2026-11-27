@@ -7,11 +7,11 @@ Integrantes:
 - NQDESTROYER
 - Croix77
 
-Tablero del equipo: MPAZ PRO 2.º - Equipo 5. El equipo comparte el acceso con el docente por el canal de la asignatura.
+Nombre sugerido del tablero: MPAZ PRO 2.º - Equipo 5. El equipo debe confirmar el enlace, sus miembros y el acceso del docente antes de presentar Trello como evidencia.
 
 ## Cómo mantener el Trello
 
-1. Verificar que el tablero existente conserve el nombre `MPAZ PRO 2.º - Equipo 5`.
+1. Crear o verificar el tablero real con el nombre `MPAZ PRO 2.º - Equipo 5`.
 2. Crear cuatro listas: `Por hacer`, `En progreso`, `En revisión` y `Hecho`.
 3. Importar `docs/trello_import.csv`; sus tarjetas incluyen hashes y autoría Git verificable.
 4. Agregar a los dos integrantes como miembros del tablero.
@@ -36,12 +36,12 @@ Los responsables de la tabla son una propuesta para repartir la revisión y la d
 | 9 | Cámara, galería e imagen del estudiante | Hecho | Croix77 | El docente elige o toma una imagen ficticia, la confirma y el estudiante solo la ve. |
 | 10 | Audio y descarga del informe | Hecho | NQDESTROYER | El audio local se reproduce y se detiene; el informe se guarda con el selector de documentos. |
 | 11 | Accesibilidad y tamaños de pantalla | Hecho | Croix77 | A+/A− cambia el texto y se conserva; la interfaz se adapta a ancho compacto, medio y expandido. |
-| 12 | Pruebas unitarias e instrumentadas | Hecho | NQDESTROYER | EV4: 59 pruebas JVM, 30 instrumentadas con paquete aislado y 5 pruebas backend; cobertura del núcleo EV4 96,11% línea y 85,23% rama; health real y APK firmado verificados. |
-| 13 | README, arquitectura y Trello | Hecho | NQDESTROYER | README con enlace; arquitectura actualizada por NQDESTROYER; tablero creado. |
+| 12 | Pruebas unitarias e instrumentadas | Hecho | NQDESTROYER | La verificación de la versión 1.2 registró 81 pruebas JVM, 20 instrumentadas y 9 del backend; cobertura de las capas seleccionadas: 92,39% de líneas y 66,64% de ramas. Consultar `docs/VERIFICACION.md` para el alcance y las comprobaciones posteriores. |
+| 13 | README, arquitectura y Trello | En revisión | NQDESTROYER | README y arquitectura documentados. Falta adjuntar evidencia del tablero real y confirmar responsables. |
 | 14 | Revisión de íconos y animaciones | Hecho | NQDESTROYER | Íconos Material en login y errores; transición suave entre pantallas; verificado al compilar. |
 | 15 | Prueba en teléfono físico | Por hacer | Croix77 | Cámara, galería, audio y descarga probados en un teléfono real; registrar modelo y resultado. |
 | 16 | Validar objetivos con el docente | Por hacer | NQDESTROYER | El docente revisa los objetivos descriptivos y confirma que sirven para la demostración. |
-| 17 | APK release firmado | Hecho | NQDESTROYER | APK release firmado con clave demo local `app/release/mpaz-demo-release.jks`, no versionada; una publicación real requiere clave privada fuera del repositorio. |
+| 17 | APK release firmado | En revisión | NQDESTROYER | APK demo firmado en `app/release/app-ev4-demo-release.apk`; llave privada `mpaz-ev4-demostracion.jks` fuera de Git. Falta captura y entrega privada de la llave al docente. |
 | 18 | Informe consolidado por curso | Por hacer | NQDESTROYER | Opcional. Agregar un resumen por curso u objetivo si alcanza el tiempo; no reemplaza el informe por estudiante. |
 | 19 | Audios e imágenes por unidad para UTP | Por hacer | Croix77 | Opcional. Evaluar si se agrega un administrador simple; hoy solo existe el audio general y la imagen del estudiante. |
 
@@ -55,6 +55,7 @@ Los responsables de la tabla son una propuesta para repartir la revisión y la d
 ## Evidencias que conviene guardar
 
 - Captura del tablero con las listas y tarjetas.
+- Captura real del APK firmado y del nombre del `.jks`, sin contraseñas.
 - Comentarios con enlaces a commits de cada integrante.
 - Capturas de la app en el emulador y en el teléfono físico.
 - Resultado de `assembleDebug`, `testDebugUnitTest`, `connectedDebugAndroidTest` y `lintDebug`.

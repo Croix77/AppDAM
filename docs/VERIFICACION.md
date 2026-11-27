@@ -1,5 +1,12 @@
 # Verificación del MVP
 
+## Ajustes locales posteriores para la entrega
+
+- El encabezado de inicio muestra el nombre de la sesión; “Perfil” se abre desde la barra inferior. El menú “Más” se retiró y los trabajos remotos siguen disponibles desde “Mis trabajos” y desde la sección “Trabajos” de un curso docente.
+- Se recompilaron `assembleDebug`, `assembleDebugAndroidTest` y `assembleRelease` con estos cambios. Pasó la prueba instrumental específica del perfil y se comprobó en el Pixel 7 que la ruta de estudiante abre los trabajos servidos por Spring Boot. La prueba integral completa de nube no se volvió a ejecutar después del cambio de acceso.
+- El APK de demostración actualizado tiene SHA-256 `2176C45DE5C3B055B6903CE578D379B103A12A270C6B84B9BA2BCDE61ED4073D`; `apksigner` verificó la firma v2. [Evidencia de firma](evidencias/firma/ev4-demo.txt). La captura solicitada del APK y `.jks` sigue pendiente.
+- El [estado de entrega](ENTREGA.md) distingue las evidencias reales de Trello y de firma que todavía debe aportar el equipo.
+
 ## Organización MVVM y reglas de entrega (versión 1.2)
 
 - Ambos ViewModels, eventos y estado quedaron en `viewmodel`. El login local inicia la sesión compartida y el cierre cancela las operaciones remotas de la cuenta.

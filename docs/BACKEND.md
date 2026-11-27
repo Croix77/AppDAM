@@ -21,7 +21,7 @@ La propiedad cambia la dirección del servicio propio. JSONPlaceholder mantiene 
 ## Recorrido remoto
 
 1. El docente crea un trabajo en uno de sus cursos.
-2. El estudiante del curso lo abre desde **Más → Trabajos en la nube** y envía una respuesta.
+2. El estudiante del curso lo abre desde **Trabajos → Abrir trabajos en la nube** y envía una respuesta.
 3. El docente guarda una corrección provisional o publica la nota y el comentario.
 4. El estudiante consulta la evaluación publicada en el mismo trabajo.
 

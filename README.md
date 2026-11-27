@@ -4,6 +4,21 @@ Prototipo académico Android para DSY1105, Duoc UC, basado en el caso MPAZ PRO 2
 
 **Equipo 5:** Daniel Marcelo Chacana Carroza y Tomás Ignacio Rodríguez Moreno. Usuarios Git del equipo: NQDESTROYER y Croix77.
 
+## Entrega
+
+Este [repositorio público](https://github.com/Croix77/AppDAM) contiene el código Android, el [microservicio](backend/mpaz-service/), el [APK de demostración firmado](app/release/app-ev4-demo-release.apk) y la [verificación de su firma](docs/evidencias/firma/ev4-demo.txt). La [lista de entrega](docs/ENTREGA.md) distingue las evidencias disponibles de las que debe aportar el equipo.
+
+Los commits de la [app](https://github.com/Croix77/AppDAM/commits/main/app/) y del [backend](https://github.com/Croix77/AppDAM/commits/main/backend/) muestran la autoría registrada por Git. La [planificación](docs/PLANIFICACION.md) y el [CSV para Trello](docs/trello_import.csv) son material preparatorio; falta adjuntar una captura del tablero real con tareas y responsables. La llave privada `.jks` existe fuera del repositorio y debe entregarse al docente por un canal privado acordado con él. No se publican la llave ni sus contraseñas en GitHub.
+
+### Servicios y endpoints
+
+| Servicio | Endpoints usados o implementados | Estado en la app |
+|---|---|---|
+| Microservicio propio `mpaz-service` (Spring Boot + H2) | `GET /api/health`; `GET/POST/PUT/DELETE /api/works`; `GET/POST/PUT /api/submissions`; `GET/POST /api/photos`. | Trabajos y entregas accesibles por estudiante y docente; foto remota del estudiante administrada por el docente. |
+| API externa JSONPlaceholder | `GET https://jsonplaceholder.typicode.com/posts` y `GET /posts/{id}`. | Cliente Retrofit implementado; su pantalla se retiró temporalmente de la navegación. No se presenta como función disponible en esta entrega. |
+
+Los métodos y permisos exactos están en [Endpoints](docs/ENDPOINTS.md). El microservicio corre en el PC y debe iniciarse para usar trabajos remotos; la API externa usa HTTPS.
+
 ## Ejecutar
 
 1. Abrir la carpeta raíz en Android Studio y esperar la sincronización de Gradle.
@@ -44,9 +59,9 @@ Estas credenciales son públicas únicamente para la demostración. No usar nomb
 - Cursos separados en el panel docente: 2.º Básico A (Sol y Luna) y 2.º Básico B (Mateo).
 - Trabajos por curso con instrucciones y fecha límite, borrador y entrega escrita del estudiante. El docente guarda una corrección provisional y publica una nota de 1,0 a 7,0 con comentario. El estudiante solo ve la evaluación publicada.
 - EV4: en «Trabajos en la nube», el docente crea trabajos en sus cursos, edita etiquetas y elimina trabajos sin entregas. Los estudiantes consultan y entregan los trabajos de su curso. El docente revisa y publica la nota y el comentario. Spring Boot comprueba cuenta, rol y curso antes de operar.
-- EV4: consulta de publicaciones externas desde JSONPlaceholder en el menú “Recursos externos”.
+- EV4: cliente Retrofit para JSONPlaceholder conservado en el código; su pantalla no aparece en la navegación actual.
 - EV4: permiso de cámara en tiempo de ejecución, selector del sistema para galería, `FileProvider` para la captura e Internet declarado en el manifiesto.
-- EV4: `NavigationBar` inferior por rol (estudiante, docente y UTP) y menú “Más” para los recursos nuevos.
+- EV4: `NavigationBar` inferior por rol (estudiante, docente y UTP). Los trabajos remotos se abren desde “Mis trabajos” o desde la sección “Trabajos” de un curso docente.
 
 - Login con validaciones por campo, contraseña oculta y navegación por rol.
 - Mi perfil para estudiante, docente y UTP: datos ficticios de la cuenta, curso o área de trabajo, imagen y ajustes de lectura/sesión. El estudiante consulta además su docente y asignaturas asignadas; no puede editar su foto ni abrir informes pedagógicos desde este perfil.
@@ -94,6 +109,6 @@ El backend usa cuentas ficticias preconfiguradas para la demostración. Valida s
 
 ## Equipo y evidencias
 
-La [planificación](docs/PLANIFICACION.md) y las [tarjetas importables](docs/trello_import.csv) sirven para organizar el trabajo. Las capturas del tablero, sus responsables efectivos y la entrega en AVA corresponden al equipo. El enlace de acceso a Trello se comparte con el docente por el canal de la asignatura.
+La [planificación](docs/PLANIFICACION.md) y las [tarjetas importables](docs/trello_import.csv) sirven para organizar el trabajo. Aún falta incorporar una captura auténtica del tablero y comprobar sus responsables efectivos. El equipo comparte el acceso a Trello y entrega la llave privada por el canal que acuerde con el docente.
 
 Consulta [verificación](docs/VERIFICACION.md) para ver los resultados de la revisión y [firma](docs/FIRMA_APK.md) para preparar una actualización firmada. Antes de publicar, el equipo debe verificar la fecha de cierre de AVA.

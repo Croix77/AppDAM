@@ -37,11 +37,11 @@ Mostrar `backend/mpaz-service`.
 
 ## Minuto 5-6 — API externa vs microservicio
 
-Mostrar `ExternalApiRepository` y `ExternalPostsScreen`.
+Mostrar `ExternalApiRepository` y `ExternalPostsScreen` en el código si el docente pregunta por la API externa. La pantalla se retiró temporalmente de la navegación a petición del equipo.
 
 - El microservicio es propio, gestiona datos académicos y expone CRUD.
 - JSONPlaceholder es externo, solo lectura, sirve para demostrar el consumo de una API pública con Retrofit.
-- Ambas usan Retrofit, pero con instancias/DTO distintos; la pantalla “Recursos externos” no interfiere con los trabajos.
+- Ambas usan Retrofit, con instancias y DTO distintos. La API externa no forma parte del recorrido visible de la app en esta entrega.
 - Errores de red se reflejan en el estado y en un `Notice`, no en un crash.
 
 ## Minuto 6-7 — Persistencia local y remota
@@ -69,7 +69,7 @@ Explicar que hay pruebas de ViewModel, repositorios, interfaz y backend. Mostrar
 
 Este bloque es la evidencia clave de IE3.1.3 (40%).
 
-1. En el emulador entrar a **Más → Trabajos en la nube** y pulsar **Actualizar desde servidor**.
+1. En el emulador entrar como estudiante a **Trabajos → Abrir trabajos en la nube**, o como docente a **Curso → Trabajos → Abrir trabajos en la nube**, y pulsar **Actualizar desde servidor**.
 2. Mostrar un trabajo con una etiqueta actual, por ejemplo `demo`.
 3. En ese trabajo pulsar **Editar etiqueta**, escribir `defensa-vivo` y pulsar **Guardar etiqueta**. La UI envía `MpazEvent.UpdateRemoteWork` y el ViewModel llama a `SyncRepository.update` → `PUT /api/works/{id}`.
 4. Verificar el mismo valor en el servidor con:
@@ -81,7 +81,7 @@ Este bloque es la evidencia clave de IE3.1.3 (40%).
 5. Pulsar otra vez **Actualizar desde servidor** y mostrar en pantalla `Etiqueta: defensa-vivo`.
 6. Explicar el recorrido completo: `RemoteWorksScreen` → `MpazEvent.UpdateRemoteWork` → `MpazViewModel` → `SyncRepository.update` → `RemoteWorkRepository.update` → `PUT /api/works/{id}` → `WorkService` → `Work` → `WorkResponse` → `RemoteWorkDto` → `RemoteWorkCache` → `MpazUiState.remoteWorks`.
 
-Si el docente pide un cambio de código en vivo en lugar de un cambio de valor, cambiar el valor por defecto en `Work.java` o el texto del botón en `RemoteWorksScreen.kt`, ejecutar nuevamente `.\gradlew.bat :app:testDebugUnitTest --no-daemon` y repetir el recorrido. No tocar `SchoolViewModel`.
+Si el docente pide un cambio de código en vivo en lugar de un cambio de valor, cambiar el valor por defecto en `Work.java` o el texto del botón en `RemoteWorksScreen.kt`, ejecutar nuevamente `.\gradlew.bat :app:testDebugUnitTest --no-daemon` y repetir el recorrido.
 
 ## Minuto 10-11 — APK firmado
 
@@ -98,7 +98,7 @@ Mostrar commits con su autoría real y el tablero con tareas y responsables efec
 | 4 | IE3.1.1 | 15% | Flujos y NavigationBar por rol. Resultados en Verificación. |
 | 4 | IE3.1.2 | 15% | Microservicio Spring Boot, H2, permisos y pruebas MockMvc. |
 | 4 | IE3.1.3 | 15% | Retrofit, CRUD remoto, caché y botones “Actualizar desde servidor” / “Editar etiqueta”. |
-| 4 | IE3.1.4 | 15% | Pantalla “Recursos externos” con JSONPlaceholder y detalle por id. |
+| 4 | IE3.1.4 | 15% | Cliente JSONPlaceholder y pantalla implementados en el código; acceso desde la UI pendiente si la rúbrica exige demostrarlo en la app. |
 | 4 | IE3.2.1 | 15% | Pruebas JVM y cobertura medida sobre las capas de lógica local y remota. |
 | 4 | IE3.3.1 | 10% | APK y comprobación de firma. Evidencia de la llave según el canal acordado con el docente. |
 | 4 | IE3.3.2 | 15% | Historial Git, tablero y evidencia de participación real del equipo. |
@@ -112,6 +112,6 @@ Mostrar commits con su autoría real y el tablero con tareas y responsables efec
 
 ## Minuto 13-15 — Cierre
 
-Presentar los resultados ejecutados en [Verificación](VERIFICACION.md) y señalar los puntos que el equipo debe comprobar en el teléfono, Trello y AVA.
+Presentar los resultados ejecutados en [Verificación](VERIFICACION.md) y señalar los puntos pendientes de [Entrega](ENTREGA.md), especialmente API externa visible, teléfono, Trello, captura de firma y entrega privada de la llave.
 
 Preparar respuestas sobre el alcance de la cobertura, la diferencia entre la base local y la caché, y el uso de una llave separada para la demostración.
