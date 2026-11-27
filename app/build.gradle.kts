@@ -5,17 +5,20 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    id("jacoco")
 }
 
 val localSigningSettings = Properties().apply {
     val settingsFile = rootProject.file("local.properties")
     if (settingsFile.isFile) settingsFile.inputStream().use(::load)
 }
-val signingPropertiesPath = System.getenv("MPAZ_SIGNING_PROPERTIES")
+val configuredSigningPath = System.getenv("MPAZ_SIGNING_PROPERTIES")
     ?: localSigningSettings.getProperty("mpaz.signingProperties")
+val signingPropertiesFile = configuredSigningPath
+    ?.let { rootProject.file(it).takeIf(File::isFile) }
+    ?: rootProject.file("app/release/signing.demo.properties").takeIf { it.isFile }
 val releaseSigningProperties = Properties().apply {
-    val propertiesFile = signingPropertiesPath?.let { File(it) }
-    if (propertiesFile?.isFile == true) propertiesFile.inputStream().use(::load)
+    signingPropertiesFile?.inputStream()?.use(::load)
 }
 val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
     .all { !releaseSigningProperties.getProperty(it).isNullOrBlank() }
@@ -41,7 +44,7 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = File(releaseSigningProperties.getProperty("storeFile"))
+                storeFile = rootProject.file(releaseSigningProperties.getProperty("storeFile"))
                 storePassword = releaseSigningProperties.getProperty("storePassword")
                 keyAlias = releaseSigningProperties.getProperty("keyAlias")
                 keyPassword = releaseSigningProperties.getProperty("keyPassword")
@@ -68,6 +71,49 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+}
+
+val coverageExclusions = listOf(
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+    "android/**/*.*"
+)
+val coverageIncludes = listOf(
+    "cl/duoc/m/data/remote/**",
+    "cl/duoc/m/mvvm/**",
+    "cl/duoc/m/model/RemoteWorkRules*",
+    "cl/duoc/m/model/MpazDomainRules*",
+    "cl/duoc/m/repository/RemoteWork*",
+    "cl/duoc/m/repository/Sync*",
+    "cl/duoc/m/repository/ExternalApiRepository*"
+)
+
+tasks.withType<Test>().configureEach {
+    extensions.configure<org.gradle.testing.jacoco.plugins.JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+tasks.register<org.gradle.testing.jacoco.tasks.JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+    val build = layout.buildDirectory
+    classDirectories.setFrom(fileTree(build.dir("tmp/kotlin-classes/debug")) {
+        include(coverageIncludes)
+        exclude(coverageExclusions)
+    })
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(fileTree(build) { include("jacoco/testDebugUnitTest.exec") })
 }
 
 dependencies {
@@ -83,7 +129,17 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation(libs.junit)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+    testImplementation("io.mockk:mockk:1.13.13")
+    testImplementation("io.kotest:kotest-assertions-core-jvm:5.9.1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
