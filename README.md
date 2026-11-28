@@ -112,3 +112,7 @@ El backend usa cuentas ficticias preconfiguradas para la demostración. Valida s
 La [planificación](docs/PLANIFICACION.md) y las [tarjetas importables](docs/trello_import.csv) sirven para organizar el trabajo. Aún falta incorporar una captura auténtica del tablero y comprobar sus responsables efectivos. El equipo comparte el acceso a Trello y entrega la llave privada por el canal que acuerde con el docente.
 
 Consulta [verificación](docs/VERIFICACION.md) para ver los resultados de la revisión y [firma](docs/FIRMA_APK.md) para preparar una actualización firmada. Antes de publicar.
+
+APK firmado y llave generada
+
+Se realizó la generación del APK en modalidad release y su firma digital mediante un almacén de claves Java KeyStore (.jks). Como evidencia, se presentan los archivos app-ev4-demo-release.apk y mpaz-ev4-demostracion.jks, correspondientes al proceso de compilación y firma de la aplicación Explora Marcela Paz.
