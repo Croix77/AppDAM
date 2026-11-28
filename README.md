@@ -111,4 +111,4 @@ El backend usa cuentas ficticias preconfiguradas para la demostración. Valida s
 
 La [planificación](docs/PLANIFICACION.md) y las [tarjetas importables](docs/trello_import.csv) sirven para organizar el trabajo. Aún falta incorporar una captura auténtica del tablero y comprobar sus responsables efectivos. El equipo comparte el acceso a Trello y entrega la llave privada por el canal que acuerde con el docente.
 
-Consulta [verificación](docs/VERIFICACION.md) para ver los resultados de la revisión y [firma](docs/FIRMA_APK.md) para preparar una actualización firmada. Antes de publicar, el equipo debe verificar la fecha de cierre de AVA.
+Consulta [verificación](docs/VERIFICACION.md) para ver los resultados de la revisión y [firma](docs/FIRMA_APK.md) para preparar una actualización firmada. Antes de publicar.
